@@ -1,0 +1,43 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --font-inter: "Inter", system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    @apply bg-surface-light text-gray-900 antialiased;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .gradient-text {
+    @apply bg-gradient-to-r from-brand-500 to-accent-pink bg-clip-text text-transparent;
+  }
+
+  .card-shadow {
+    @apply shadow-soft hover:shadow-lifted transition-shadow duration-300;
+  }
+}
+
+/* Mapbox custom styles */
+.mapboxgl-popup-content {
+  @apply rounded-2xl p-0 overflow-hidden shadow-lifted;
+}
+
+.mapboxgl-popup-close-button {
+  @apply text-lg pr-2 pt-1 text-gray-500;
+}
+
+.mapboxgl-popup-tip {
+  @apply border-t-white;
+}

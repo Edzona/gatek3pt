@@ -1,0 +1,157 @@
+"use client";
+
+import "mapbox-gl/dist/mapbox-gl.css";
+import { useState, useCallback, useMemo, useEffect } from "react";
+import Map, { Marker, Popup, NavigationControl, GeolocateControl } from "react-map-gl";
+import { MapPin, Star } from "lucide-react";
+import { cn, getRatingColor, formatPriceRange } from "@/lib/utils";
+import type { Store } from "@/lib/types";
+
+interface StoreMapProps {
+  stores: Store[];
+  initialCenter?: { lat: number; lng: number };
+  onStoreSelect?: (store: Store) => void;
+  className?: string;
+}
+
+export default function StoreMap({
+  stores,
+  initialCenter = { lat: 34.0522, lng: -118.2437 },
+  onStoreSelect,
+  className,
+}: StoreMapProps) {
+  const token = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
+  const [selectedStore, setSelectedStore] = useState<Store | null>(null);
+  const [viewState, setViewState] = useState({
+    latitude: initialCenter.lat,
+    longitude: initialCenter.lng,
+    zoom: 12,
+  });
+
+  // Recenter when the first store changes (e.g. after a search)
+  useEffect(() => {
+    if (stores.length) {
+      setViewState((prev) => ({
+        ...prev,
+        latitude: stores[0].latitude,
+        longitude: stores[0].longitude,
+      }));
+    }
+  }, [stores]);
+
+  const handleMarkerClick = useCallback(
+    (store: Store) => {
+      setSelectedStore(store);
+      onStoreSelect?.(store);
+    },
+    [onStoreSelect]
+  );
+
+  const markers = useMemo(
+    () =>
+      stores
+        .filter((s) => s.latitude && s.longitude)
+        .map((store) => (
+          <Marker
+            key={store._id}
+            latitude={store.latitude}
+            longitude={store.longitude}
+            anchor="center"
+            onClick={(e) => {
+              e.originalEvent.stopPropagation();
+              handleMarkerClick(store);
+            }}
+          >
+            <div
+              className={cn(
+                "relative flex items-center justify-center w-10 h-10 rounded-full shadow-lg cursor-pointer transition-transform hover:scale-110",
+                store.rating && store.rating >= 4
+                  ? "bg-brand-500 text-white"
+                  : "bg-white text-gray-700"
+              )}
+            >
+              <MapPin className="w-5 h-5" />
+              {!!store.rating && (
+                <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-white text-[10px] font-bold flex items-center justify-center shadow-sm text-gray-900">
+                  {store.rating.toFixed(1)}
+                </span>
+              )}
+            </div>
+          </Marker>
+        )),
+    [stores, handleMarkerClick]
+  );
+
+  if (!token) {
+    return (
+      <div
+        className={cn(
+          "flex items-center justify-center h-[60vh] rounded-3xl bg-gray-100 text-center px-6",
+          className
+        )}
+      >
+        <p className="text-gray-500 max-w-sm">
+          Map unavailable. Set <code className="font-mono">NEXT_PUBLIC_MAPBOX_TOKEN</code> in
+          your <code className="font-mono">.env.local</code> to enable the map.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className={cn("relative w-full h-[60vh] rounded-3xl overflow-hidden", className)}>
+      <Map
+        {...viewState}
+        onMove={(evt) => setViewState(evt.viewState)}
+        mapStyle="mapbox://styles/mapbox/light-v11"
+        mapboxAccessToken={token}
+        style={{ width: "100%", height: "100%" }}
+      >
+        <NavigationControl position="top-right" />
+        <GeolocateControl position="top-right" />
+        {markers}
+
+        {selectedStore && (
+          <Popup
+            latitude={selectedStore.latitude}
+            longitude={selectedStore.longitude}
+            anchor="bottom"
+            onClose={() => setSelectedStore(null)}
+            closeButton
+            closeOnClick={false}
+            offset={20}
+          >
+            <div className="p-3 min-w-[220px]">
+              <h3 className="font-bold text-base text-gray-900 mb-1">
+                {selectedStore.name}
+              </h3>
+              <p className="text-sm text-gray-500 mb-3">{selectedStore.address}</p>
+              <div className="flex items-center gap-2 flex-wrap">
+                {!!selectedStore.rating && (
+                  <span
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold"
+                    style={{
+                      backgroundColor: `${getRatingColor(selectedStore.rating)}20`,
+                      color: getRatingColor(selectedStore.rating),
+                    }}
+                  >
+                    <Star className="w-3 h-3 fill-current" />
+                    {selectedStore.rating.toFixed(1)}
+                  </span>
+                )}
+                {selectedStore.category && (
+                  <span className="px-2 py-1 bg-gray-100 rounded-full text-xs text-gray-700">
+                    {selectedStore.category}
+                  </span>
+                )}
+                <span className="px-2 py-1 bg-gray-100 rounded-full text-xs text-gray-700">
+                  {formatPriceRange(selectedStore.priceRange)}
+                </span>
+              </div>
+            </div>
+          </Popup>
+        )}
+      </Map>
+    </div>
+  );
+}

@@ -1,6 +1,6 @@
-# Finds — Clothing Store Discovery Platform
+#gatek3pt — Clothing Store Discovery Platform
 
-Finds is a full-stack web app for discovering, reviewing, and rating clothing stores — inspired by Beli, tailored for fashion enthusiasts.
+gatek3pt is a full-stack web app for discovering, reviewing, and rating clothing stores — inspired by Beli, tailored for fashion enthusiasts.
 
 ---
 
@@ -43,8 +43,8 @@ Finds is a full-stack web app for discovering, reviewing, and rating clothing st
 ## Quick Start (Developers)
 
 ```bash
-git clone https://github.com/<your-username>/finds.git
-cd finds
+git clone https://github.com/<your-username>/gatek3pt.git
+cd gatek3pt
 ```
 
 Install dependencies:
@@ -82,12 +82,12 @@ This is the slow, hand-holding version. Every step is written out so you can che
 ### Download the code
 1. Open Chrome → go to your GitHub repository page.
 2. Click the green “Code” button → “Download ZIP”.
-3. When it finishes, open Finder → Downloads → double-click the ZIP. A folder named `finds-main` (or similar) appears.
+3. When it finishes, open Finder → Downloads → double-click the ZIP. A folder named `gatek3pt-main` (or similar) appears.
 4. Move that folder to Documents so it’s easy to find.
 
 ### Open the project in VS Code
 1. Launch VS Code.
-2. Choose **File → Open Folder…**, pick the `finds-main` folder, and click **Open**.
+2. Choose **File → Open Folder…**, pick the `gatek3pt-main` folder, and click **Open**.
 3. When VS Code asks “Do you trust the authors?” click **Yes**.
 4. In VS Code, click **View → Terminal** (or press `` Ctrl+` ``) to open a terminal at the bottom.
 
