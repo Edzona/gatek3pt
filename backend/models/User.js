@@ -15,6 +15,10 @@ const userSchema = new mongoose.Schema(
     emailVerificationToken: { type: String },
     emailVerificationExpires: { type: Date },
     lastVerificationEmailSent: { type: Date },
+
+    businesses: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Business' }],    // businesses owned by user
+    adminBusinesses: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Business' }],   // businesses managed by user
+    userType: { type: String, enum: ['individual', 'business'], default: 'individual' }
   },
   { timestamps: true }
 );
