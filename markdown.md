@@ -10,15 +10,23 @@ address at signup — it registers, verifies, then *claims* exactly one
 existing `Store` by clicking it on the map. `Business.store` has a unique
 index so no two businesses can claim the same store.
 
+**Business Dashboard:** A full-featured dashboard at `/business/dashboard` with
+tabbed navigation for Overview, Stock, Posts, Team, and Profile customization.
+Supports role-based access control (owner, admin, manager, stock_clerk).
+
 ## Files
 
 **Backend**
-- `backend/models/Business.js` — Business schema; single `store` ref (unique, sparse).
+- `backend/models/Business.js` — Business schema; single `store` ref (unique, sparse), `staff` array for work accounts.
 - `backend/models/User.js` — has `businesses`, `adminBusinesses`, `userType`.
+- `backend/models/Product.js` — Clothing stock items for businesses.
+- `backend/models/BusinessPost.js` — Posts published by businesses to their public feed.
 - `backend/routes/businessAuth.js` — register / login / verify-business.
-- `backend/routes/business.js` — claim/unclaim store, CRUD + admin management.
+- `backend/routes/business.js` — claim/unclaim store, CRUD, admin management, staff management, image upload.
+- `backend/routes/products.js` — CRUD for business stock with role-based access control.
+- `backend/routes/businessPosts.js` — Create/delete business posts with role-based access control.
 - `backend/utils/emailService.js` — added `sendBusinessVerificationEmail`.
-- `backend/server.js` — mounts both routers at `/api/business`.
+- `backend/server.js` — mounts all routers at `/api/business`.
 
 **Frontend**
 - `frontend/src/app/register/page.tsx` — single signup form with an
@@ -27,12 +35,22 @@ index so no two businesses can claim the same store.
 - `frontend/src/app/register-business/page.tsx` — legacy route, now just
   redirects to `/register` (old bookmarks still work).
 - `frontend/src/app/login-business/page.tsx` — business login form; redirects
-  to `/claim-store` if the business hasn't claimed a store yet, else `/discover`.
-- `frontend/src/app/claim-store/page.tsx` — map-based store claiming UI.
+  to `/claim-store` if the business hasn't claimed a store yet, else `/business/dashboard`.
+- `frontend/src/app/claim-store/page.tsx` — map-based store claiming UI; redirects to `/business/dashboard` if store already claimed.
 - `frontend/src/app/verify-business/[token]/page.tsx` — verification landing page.
+- `frontend/src/app/business/dashboard/page.tsx` — main business dashboard with tabbed navigation (Overview, Stock, Posts, Team, Profile).
+- `frontend/src/app/business/[id]/page.tsx` — public-facing business profile page.
 - `frontend/src/components/map/StoreMap.tsx` — added `claimedStoreIds`,
   `onClaimStore`, `claimingStoreId` props for claim-mode markers/popups.
-- `frontend/src/lib/types.ts` — added `Business` type (`store` field), `User.userType`/`businesses`.
+- `frontend/src/components/layout/NavBar.tsx` — business-aware navigation with conditional links and active tab highlighting.
+- `frontend/src/components/business/permissions.ts` — RBAC helper functions (`canManageStock`, `canPostToFeed`, `canManageTeamAndProfile`).
+- `frontend/src/components/business/OverviewTab.tsx` — Business overview with stats and store info.
+- `frontend/src/components/business/StockTab.tsx` — Product inventory management (add/edit/delete).
+- `frontend/src/components/business/PostsTab.tsx` — Business post creation and deletion.
+- `frontend/src/components/business/TeamTab.tsx` — Staff management (add/update role/remove).
+- `frontend/src/components/business/ProfileTab.tsx` — Business profile customization (logo, cover, description, website).
+- `frontend/src/lib/types.ts` — added `BusinessRole`, `BusinessStaffEntry`, `Product`, `BusinessPost` types; updated `Business` with `staff` and `myRole`.
+- `frontend/src/lib/api.ts` — added `uploadBusinessImage` helper; improved `apiError` handling.
 
 ## API Endpoints (mounted at `/api/business`)
 

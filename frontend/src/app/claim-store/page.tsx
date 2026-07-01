@@ -37,8 +37,7 @@ export default function ClaimStorePage() {
     }
     if (business?.store) {
       // Already linked to a store — nothing to claim.
-      toast.success("Your business is already linked to a store.");
-      router.push("/discover");
+      router.push("/business/dashboard");
     }
   }, [isAuthenticated, business, router]);
 
@@ -109,7 +108,7 @@ export default function ClaimStorePage() {
       const { data } = await api.post(`/business/${business._id}/claim-store`, { storeId: store._id });
       toast.success(`${store.name} is now linked to ${business.businessName}!`);
       setUser({ ...user!, businesses: [data.business] });
-      router.push(`/store/${store._id}`);
+      router.push("/business/dashboard");
     } catch (err) {
       toast.error(apiError(err, "Failed to claim store"));
     } finally {

@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
 import "./globals.css";
 import Providers from "@/components/providers/Providers";
 import NavBar from "@/components/layout/NavBar";
@@ -30,7 +31,9 @@ export default function RootLayout({
       <body className="font-sans">
         <BackendStatus />
         <Providers>
-          <NavBar />
+          <Suspense fallback={null}>
+            <NavBar />
+          </Suspense>
           {children}
         </Providers>
       </body>

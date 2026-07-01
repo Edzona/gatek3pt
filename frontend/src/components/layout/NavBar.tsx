@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import useSWR from "swr";
 import { fetcher } from "@/lib/api";
 import { useAuthStore } from "@/store/authStore";
@@ -33,18 +33,17 @@ const individualLinks = [
 
 const businessLinks = [
   { href: "/business/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/business/dashboard?tab=stock", label: "Stock", icon: Shirt },
-  { href: "/business/dashboard?tab=posts", label: "Posts", icon: Megaphone },
-  { href: "/business/dashboard?tab=team", label: "Team", icon: UserCog },
+  { href: "/business/feed", label: "Feed", icon: Rss },
 ];
 
 export default function NavBar() {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const { user, isAuthenticated, isAdmin, logout } = useAuthStore();
 
-  const isBusinessAccount = user?.userType === "business";
+  const isBusinessAccount = user?.userType === "business" || (Array.isArray(user?.businesses) && user.businesses.length > 0);
 
   // Individual users who are staff/admin on a business get a "Dashboard"
   // link too, without swapping their whole nav to the business layout.
@@ -76,6 +75,17 @@ export default function NavBar() {
     ? [...individualLinks, { href: "/business/dashboard", label: "Dashboard", icon: LayoutDashboard }]
     : individualLinks;
 
+  // Tab links share the /business/dashboard path but differ by ?tab=, so
+  // pathname.startsWith(href) alone can't tell them apart.
+  const isLinkActive = (href: string) => {
+    const [path, query] = href.split("?");
+    if (!pathname.startsWith(path)) return false;
+    const tab = new URLSearchParams(query).get("tab");
+    return tab ? searchParams.get("tab") === tab : !searchParams.get("tab");
+  };
+
+  const profileHref = isBusinessAccount ? "/business/dashboard" : "/profile";
+
   return (
     <header className="sticky top-0 z-40 bg-surface-light/85 backdrop-blur-md border-b border-brand-200/70">
       <nav className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
@@ -90,7 +100,7 @@ export default function NavBar() {
               href={href}
               className={cn(
                 "flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold tracking-[0.01em] transition-colors",
-                pathname.startsWith(href)
+                isLinkActive(href)
                   ? "bg-stone-950 text-surface-light"
                   : "text-stone-600 hover:bg-brand-100 hover:text-stone-950"
               )}
@@ -118,7 +128,7 @@ export default function NavBar() {
         <div className="hidden md:flex items-center gap-3">
           {isAuthenticated ? (
             <>
-              <Link href="/profile" className="flex items-center gap-2">
+              <Link href={profileHref} className="flex items-center gap-2">
                 <Avatar name={user?.name} src={user?.avatarUrl} size="sm" />
               </Link>
               <button
@@ -157,7 +167,7 @@ export default function NavBar() {
               onClick={() => setOpen(false)}
               className={cn(
                 "flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-semibold",
-                pathname.startsWith(href)
+                isLinkActive(href)
                   ? "bg-stone-950 text-surface-light"
                   : "text-stone-700 hover:bg-brand-100"
               )}
@@ -167,7 +177,7 @@ export default function NavBar() {
             </Link>
           ))}
           <Link
-            href="/profile"
+            href={profileHref}
             onClick={() => setOpen(false)}
             className="flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-semibold text-stone-700 hover:bg-brand-100"
           >

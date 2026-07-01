@@ -3,6 +3,7 @@ import Business from "../models/Business.js";
 import Store from "../models/Store.js";
 import User from "../models/User.js";
 import verifyToken from "../middleware/verifyToken.js";
+import upload, { handleMulterError } from "../middleware/upload.js";
 
 const router = express.Router();
 
@@ -199,6 +200,44 @@ router.post("/:businessId/add-admin", verifyToken, checkBusinessAccess, async (r
   } catch (error) {
     console.error("Add admin error:", error);
     res.status(500).json({ error: "Failed to add admin" });
+  }
+});
+
+// POST /api/business/:businessId/upload-image - upload an image to Cloudinary
+// (used for logo, cover, product photos, and post images). Any related
+// role may upload; permission for what the image gets *attached to* is
+// checked separately when the product/post/profile is actually saved.
+router.post("/:businessId/upload-image", verifyToken, checkBusinessAccess, upload.single("image"), handleMulterError, async (req, res) => {
+  try {
+    console.log("Upload request received:", {
+      hasFile: !!req.file,
+      fileName: req.file?.originalname,
+      fileSize: req.file?.size,
+      mimeType: req.file?.mimetype,
+      businessId: req.params.businessId,
+    });
+
+    if (!req.file) {
+      console.error("No file in request");
+      return res.status(400).json({ error: "No image uploaded" });
+    }
+
+    // CloudinaryStorage returns the URL in req.file.path or req.file.secure_url
+    const url = req.file.path || req.file.secure_url;
+    console.log("File object keys:", Object.keys(req.file));
+    console.log("URL from file:", url);
+
+    if (!url) {
+      console.error("File uploaded but no URL found. Full file object:", JSON.stringify(req.file, null, 2));
+      return res.status(500).json({ error: "Upload succeeded but no URL returned" });
+    }
+
+    console.log("Upload successful, URL:", url);
+    res.json({ url });
+  } catch (error) {
+    console.error("Upload business image error:", error);
+    console.error("Error stack:", error.stack);
+    res.status(500).json({ error: "Failed to upload image", details: error.message });
   }
 });
 

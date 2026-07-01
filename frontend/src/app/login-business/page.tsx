@@ -24,7 +24,7 @@ export default function LoginBusinessPage() {
       setAuth(data.user, data.token, false);
       toast.success("Welcome back!");
       const firstBusiness = data.user.businesses?.[0] as Business | undefined;
-      router.push(firstBusiness && !firstBusiness.store ? "/claim-store" : "/discover");
+      router.push(firstBusiness && !firstBusiness.store ? "/claim-store" : "/business/dashboard");
     } catch (err) {
       toast.error(apiError(err, "Login failed"));
     } finally {
