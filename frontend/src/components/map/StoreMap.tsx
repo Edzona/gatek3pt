@@ -3,13 +3,15 @@
 import "mapbox-gl/dist/mapbox-gl.css";
 import { useState, useCallback, useMemo, useEffect } from "react";
 import Map, { Marker, Popup, NavigationControl, GeolocateControl } from "react-map-gl";
-import { MapPin, Star } from "lucide-react";
+import { motion } from "framer-motion";
+import { MapPin, Star, ArrowRight } from "lucide-react";
 import { cn, getRatingColor, formatPriceRange } from "@/lib/utils";
 import type { Store } from "@/lib/types";
 
 interface StoreMapProps {
   stores: Store[];
   initialCenter?: { lat: number; lng: number };
+  userLocation?: { lat: number; lng: number };
   onStoreSelect?: (store: Store) => void;
   className?: string;
 }
@@ -17,6 +19,7 @@ interface StoreMapProps {
 export default function StoreMap({
   stores,
   initialCenter = { lat: 34.0522, lng: -118.2437 },
+  userLocation,
   onStoreSelect,
   className,
 }: StoreMapProps) {
@@ -42,16 +45,15 @@ export default function StoreMap({
   const handleMarkerClick = useCallback(
     (store: Store) => {
       setSelectedStore(store);
-      onStoreSelect?.(store);
     },
-    [onStoreSelect]
+    []
   );
 
   const markers = useMemo(
     () =>
       stores
         .filter((s) => s.latitude && s.longitude)
-        .map((store) => (
+        .map((store, index) => (
           <Marker
             key={store._id}
             latitude={store.latitude}
@@ -62,7 +64,15 @@ export default function StoreMap({
               handleMarkerClick(store);
             }}
           >
-            <div
+            <motion.div
+              initial={{ scale: 0, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{
+                type: "spring",
+                stiffness: 400,
+                damping: 20,
+                delay: Math.min(index * 0.03, 0.9),
+              }}
               className={cn(
                 "relative flex items-center justify-center w-10 h-10 rounded-full shadow-lg cursor-pointer transition-transform hover:scale-110",
                 store.rating && store.rating >= 4
@@ -76,7 +86,7 @@ export default function StoreMap({
                   {store.rating.toFixed(1)}
                 </span>
               )}
-            </div>
+            </motion.div>
           </Marker>
         )),
     [stores, handleMarkerClick]
@@ -110,6 +120,14 @@ export default function StoreMap({
         <NavigationControl position="top-right" />
         <GeolocateControl position="top-right" />
         {markers}
+        {userLocation && (
+          <Marker latitude={userLocation.lat} longitude={userLocation.lng} anchor="center">
+            <div className="relative flex items-center justify-center">
+              <span className="absolute inline-flex h-6 w-6 rounded-full bg-blue-400 opacity-75 animate-ping" />
+              <span className="relative inline-flex h-3 w-3 rounded-full bg-blue-600 border-2 border-white" />
+            </div>
+          </Marker>
+        )}
 
         {selectedStore && (
           <Popup
@@ -148,6 +166,14 @@ export default function StoreMap({
                   {formatPriceRange(selectedStore.priceRange)}
                 </span>
               </div>
+              {onStoreSelect && (
+                <button
+                  onClick={() => onStoreSelect(selectedStore)}
+                  className="mt-3 w-full flex items-center justify-center gap-1 px-3 py-2 rounded-lg bg-brand-500 text-white text-sm font-medium hover:bg-brand-600 transition-colors"
+                >
+                  Review <ArrowRight className="w-4 h-4" />
+                </button>
+              )}
             </div>
           </Popup>
         )}

@@ -308,8 +308,9 @@ router.get("/list", verifyToken, async (req, res) => {
       .populate("storeId")
       .sort({ score: -1 });
 
+    const validRankings = rankings.filter((r) => r.storeId);
     const fetchStoreMeta = createStoreMetaFetcher();
-    const payload = await formatRankingPayload(rankings, fetchStoreMeta);
+    const payload = await formatRankingPayload(validRankings, fetchStoreMeta);
     res.json({ rankings: payload });
   } catch (err) {
     console.error("Error loading ranking list:", err);
@@ -492,8 +493,9 @@ router.post("/comparisons", verifyToken, async (req, res) => {
     const rankings = await UserStoreRanking.find({ userId: req.user.id })
       .populate("storeId")
       .sort({ score: -1 });
+    const validRankings = rankings.filter((r) => r.storeId);
     const fetchStoreMeta = createStoreMetaFetcher();
-    const payload = await formatRankingPayload(rankings, fetchStoreMeta);
+    const payload = await formatRankingPayload(validRankings, fetchStoreMeta);
 
     res.json({
       rankings: payload,
@@ -576,7 +578,8 @@ router.post("/reorder", verifyToken, async (req, res) => {
     const updatedRankings = await UserStoreRanking.find({ userId: req.user.id })
       .populate("storeId")
       .sort({ score: -1 });
-    const payload = await formatRankingPayload(updatedRankings, fetchStoreMeta);
+    const validRankings = updatedRankings.filter((r) => r.storeId);
+    const payload = await formatRankingPayload(validRankings, fetchStoreMeta);
 
     res.json({
       rankings: payload,

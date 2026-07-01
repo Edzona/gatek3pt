@@ -29,7 +29,7 @@ export const sendVerificationEmail = async (email, token, name) => {
   try {
     const transporter = createTransporter();
     const frontendBase = getFrontendBaseUrl();
-    const verificationUrl = `${frontendBase}/verify-email?token=${encodeURIComponent(
+    const verificationUrl = `${frontendBase}/verify-email/${encodeURIComponent(
       token
     )}`;
     
@@ -79,7 +79,7 @@ export const sendLoginVerificationEmail = async (email, token, name) => {
   try {
     const transporter = createTransporter();
     const frontendBase = getFrontendBaseUrl();
-    const verificationUrl = `${frontendBase}/verify-email?token=${encodeURIComponent(
+    const verificationUrl = `${frontendBase}/verify-email/${encodeURIComponent(
       token
     )}`;
     

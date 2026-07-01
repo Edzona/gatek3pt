@@ -24,8 +24,9 @@ export default function DiscoverPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [mode, setMode] = useState<SearchMode>("text");
   const [category, setCategory] = useState("All");
-  const [trigger, setTrigger] = useState<{ type: "text"; q: string } | { type: "nearby"; lat: number; lng: number } | null>(null);
+  const [trigger, setTrigger] = useState<{ type: "text"; q: string; lat?: number; lng?: number } | { type: "nearby"; lat: number; lng: number } | null>(null);
   const [isSearching, setIsSearching] = useState(false);
+  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const cacheStores = useStoreCache((s) => s.cache);
 
   // Build SWR key only when triggered
@@ -33,7 +34,11 @@ export default function DiscoverPage() {
     if (!trigger) return null;
     if (trigger.type === "text") {
       const q = trigger.q.trim() || "clothing store";
-      return `/maps/search?q=${encodeURIComponent(q)}`;
+      const locationParams =
+        trigger.lat != null && trigger.lng != null
+          ? `&lat=${trigger.lat}&lng=${trigger.lng}`
+          : "";
+      return `/maps/search?q=${encodeURIComponent(q)}${locationParams}`;
     }
     return `/maps/nearby?lat=${trigger.lat}&lng=${trigger.lng}`;
   }, [trigger]);
@@ -59,10 +64,29 @@ export default function DiscoverPage() {
 
   const doSearch = () => {
     if (hasInput) {
-      // Text search
+      // Text search, biased toward the user's current location when available
       setMode("text");
       setIsSearching(true);
-      setTrigger({ type: "text", q: searchTerm });
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            setUserLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+            setTrigger({
+              type: "text",
+              q: searchTerm,
+              lat: pos.coords.latitude,
+              lng: pos.coords.longitude,
+            });
+          },
+          () => {
+            // Location denied/unavailable — fall back to unbiased text search
+            setTrigger({ type: "text", q: searchTerm });
+          },
+          { enableHighAccuracy: true, timeout: 5000 }
+        );
+      } else {
+        setTrigger({ type: "text", q: searchTerm });
+      }
     } else {
       // Nearby search (default when no input)
       setMode("nearby");
@@ -73,6 +97,7 @@ export default function DiscoverPage() {
       setIsSearching(true);
       navigator.geolocation.getCurrentPosition(
         (pos) => {
+          setUserLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
           setTrigger({
             type: "nearby",
             lat: pos.coords.latitude,
@@ -94,11 +119,8 @@ export default function DiscoverPage() {
     <div className="min-h-screen bg-surface-light">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="mb-8">
-          <p className="text-xs font-black uppercase tracking-[0.22em] text-stone-500 mb-2">
-            Field notes / store index
-          </p>
           <h1 className="text-4xl font-black tracking-[-0.05em] text-stone-950 mb-2 uppercase">Discover Stores</h1>
-          <p className="text-stone-600">Find vintage, streetwear, archive, and boutique stores worth saving</p>
+          <p className="text-stone-600">gatekeeptwin</p>
         </div>
 
         {/* Search controls */}
@@ -158,6 +180,7 @@ export default function DiscoverPage() {
           <>
             <StoreMap
               stores={stores}
+              userLocation={userLocation ?? undefined}
               onStoreSelect={(s) => router.push(`/store/${s._id}`)}
             />
 

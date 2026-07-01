@@ -4,6 +4,8 @@ import upload from "../middleware/upload.js";
 import requireAdmin from "../middleware/requireAdmin.js";
 import User from "../models/User.js";
 import Review from "../models/Review.js";
+import UserStoreRanking from "../models/UserStoreRanking.js";
+import Comparison from "../models/Comparison.js";
 
 const router = express.Router();
 
@@ -165,7 +167,11 @@ router.delete("/:userId", verifyToken, requireAdmin, async (req, res) => {
       return res.status(404).json({ message: "User not found" });
     }
 
-    await Review.deleteMany({ userId: req.params.userId });
+    await Promise.all([
+      Review.deleteMany({ userId: req.params.userId }),
+      UserStoreRanking.deleteMany({ userId: req.params.userId }),
+      Comparison.deleteMany({ userId: req.params.userId }),
+    ]);
 
     res.json({ message: "User and reviews removed" });
   } catch (err) {

@@ -8,6 +8,18 @@ import Button from "@/components/ui/Button";
 
 const PRICE_OPTIONS = ["$", "$$", "$$$", "$$$$"];
 
+const CATEGORY_OPTIONS = [
+  "Vintage",
+  "Streetwear",
+  "Luxury",
+  "Sneakers",
+  "Thrift",
+  "Archive",
+  "Outdoor",
+  "Accessories",
+  "Other",
+];
+
 interface ReviewFormProps {
   storeId: string;
   onSuccess?: () => void;
@@ -97,12 +109,18 @@ export default function ReviewForm({ storeId, onSuccess }: ReviewFormProps) {
       />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <input
+        <select
           value={category}
           onChange={(e) => setCategory(e.target.value)}
-          placeholder="Category (e.g. Vintage)"
-          className="px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-brand-500"
-        />
+          className="px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-brand-500 bg-white"
+        >
+          <option value="">Select category</option>
+          {CATEGORY_OPTIONS.map((cat) => (
+            <option key={cat} value={cat}>
+              {cat}
+            </option>
+          ))}
+        </select>
         <input
           value={favoriteItem}
           onChange={(e) => setFavoriteItem(e.target.value)}

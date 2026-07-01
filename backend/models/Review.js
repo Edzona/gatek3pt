@@ -34,6 +34,7 @@ const reviewSchema = new mongoose.Schema(
         "Luxury",
         "Sneakers",
         "Thrift",
+        "Archive",
         "Outdoor",
         "Accessories",
         "Other",
