@@ -1,3 +1,136 @@
+# Business Account Implementation (Status: ✅ Implemented)
+
+This document originally described a proposed plan for business accounts. It
+has since been implemented and updated below to reflect the actual code in
+this repo. All backend files use ES modules (`import`/`export`) to match the
+rest of `backend/` (see `backend/package.json` → `"type": "module"`).
+
+**Key model:** one account per store. A `Business` doesn't type in its own
+address at signup — it registers, verifies, then *claims* exactly one
+existing `Store` by clicking it on the map. `Business.store` has a unique
+index so no two businesses can claim the same store.
+
+## Files
+
+**Backend**
+- `backend/models/Business.js` — Business schema; single `store` ref (unique, sparse).
+- `backend/models/User.js` — has `businesses`, `adminBusinesses`, `userType`.
+- `backend/routes/businessAuth.js` — register / login / verify-business.
+- `backend/routes/business.js` — claim/unclaim store, CRUD + admin management.
+- `backend/utils/emailService.js` — added `sendBusinessVerificationEmail`.
+- `backend/server.js` — mounts both routers at `/api/business`.
+
+**Frontend**
+- `frontend/src/app/register/page.tsx` — single signup form with an
+  **Account Type** dropdown (Individual / Business) that reveals business
+  fields inline; posts to `/auth/register` or `/business/register` accordingly.
+- `frontend/src/app/register-business/page.tsx` — legacy route, now just
+  redirects to `/register` (old bookmarks still work).
+- `frontend/src/app/login-business/page.tsx` — business login form; redirects
+  to `/claim-store` if the business hasn't claimed a store yet, else `/discover`.
+- `frontend/src/app/claim-store/page.tsx` — map-based store claiming UI.
+- `frontend/src/app/verify-business/[token]/page.tsx` — verification landing page.
+- `frontend/src/components/map/StoreMap.tsx` — added `claimedStoreIds`,
+  `onClaimStore`, `claimingStoreId` props for claim-mode markers/popups.
+- `frontend/src/lib/types.ts` — added `Business` type (`store` field), `User.userType`/`businesses`.
+
+## API Endpoints (mounted at `/api/business`)
+
+| Method | Path | Auth | Description |
+|---|---|---|---|
+| POST | `/api/business/register` | none | Create owner `User` (`userType: 'business'`) + `Business` (no store yet), send 2 verification emails |
+| POST | `/api/business/login` | none | Login as business owner; requires verified email and `userType === 'business'` |
+| POST | `/api/business/verify-business/:token` | none | Verify the business's email (separate from the owner's own email verification) |
+| GET | `/api/business/my-businesses` | JWT | Businesses owned or administered by the current user |
+| GET | `/api/business/claimed-stores` | none | Array of `storeId`s already claimed by any business (map greys these out) |
+| GET | `/api/business/:businessId` | none | Public business profile |
+| PUT | `/api/business/:businessId` | JWT, owner/admin | Update business profile fields |
+| POST | `/api/business/:businessId/claim-store` | JWT, owner only | Body `{ storeId }` — link this business to an existing `Store` (fails if already claimed by anyone, including self) |
+| POST | `/api/business/:businessId/unclaim-store` | JWT, owner only | Unlink the business's store |
+| POST | `/api/business/:businessId/add-admin` | JWT, owner only | Add another user as a business admin |
+
+Owner-email verification reuses `auth.js`'s flow (`emailVerificationToken` on
+`User`, `/verify-email/:token`). Business-email verification is separate
+(`verificationToken` on `Business`, `/verify-business/:token`), since the
+business email and the owner's personal email can differ.
+
+## Business Model (`backend/models/Business.js`)
+```js
+businessName, businessEmail (unique), businessPhone, businessType (enum:
+Vintage/Streetwear/Luxury/Sneakers/Thrift/Accessories/Other, required),
+owner (User ref, required), admins ([User ref]),
+description, website, logoUrl, coverImageUrl,
+address, city, prefecture, zipCode, country, latitude, longitude  // optional mailing address
+isVerified, verificationToken, verificationExpires, isActive,
+store (Store ref, unique, sparse, default null)  // one account per store
+```
+`businessType` replaces the earlier `businessTag` field so the registration
+route's validation matches the schema. `address`/`city` are optional and no
+longer collected at registration — a business's physical location comes from
+the `Store` document it claims. The old `stores` array (many-to-many) was
+replaced with a single `store` ref (one-to-one) with a unique+sparse index,
+enforcing one business account per store.
+
+## User Model additions (`backend/models/User.js`)
+```js
+businesses: [Business ref]       // businesses this user owns
+adminBusinesses: [Business ref]  // businesses this user administers
+userType: 'individual' | 'business'
+```
+
+## Frontend Flow
+1. `/register` — one form for both account types. An **Account Type**
+   dropdown toggles extra business fields (business name/email/phone/type).
+   Individual submits post to `/auth/register`; business submits post to
+   `/business/register`. On success shows a "check your inbox" screen (for
+   business accounts, two emails are sent: owner verification via the
+   existing `/verify-email/[token]` page, business verification via
+   `/verify-business/[token]`).
+2. `/login-business` — posts to `/business/login`; on success calls
+   `useAuthStore.setAuth(user, token, false)`, then redirects to
+   `/claim-store` if `businesses[0].store` is falsy, else `/discover`.
+3. `/claim-store` — renders `StoreMap` in claim mode: search/nearby fetch
+   stores from the existing `/maps/search` and `/maps/nearby` endpoints,
+   `/business/claimed-stores` marks stores already taken (greyed out,
+   unclickable), and clicking an unclaimed store's popup button calls
+   `POST /business/:businessId/claim-store`. On success the store becomes the
+   business's permanent location and the user is redirected to `/store/:id`.
+4. `NavBar` hides itself on `/login-business`, `/register-business`, and
+   `/verify-business/*` (via existing `startsWith("/login")`/`"/register"`
+   checks, plus an explicit `/verify-business` check). `/claim-store` shows
+   the nav bar normally since it's a logged-in flow.
+
+## Bugs Fixed From The Original Plan
+- `businessAuth.js` imported `Business` from `../middleware/verifyToken`
+  instead of `../models/Business`.
+- `user.business.push(...)` used the wrong field name; the `User` schema
+  defines `businesses` (plural).
+- JWTs were signed with `{ userId }`, but `verifyToken.js` middleware reads
+  `decoded.id`. All business tokens now sign `{ id: user._id }`.
+- Routes were declared with a redundant `/business` prefix (e.g.
+  `router.post('/business/register', ...)`) while also being mounted at
+  `/api/business`, which would have produced `/api/business/business/register`.
+  Routes are now declared relative (`/register`, `/login`, etc.).
+- `businessAuth.js`/`business.js` used CommonJS (`require`/`module.exports`)
+  in a project configured for ES modules (`"type": "module"`), which would
+  crash Node at import time. Rewritten with `import`/`export default`.
+- Registration validated a required `businessType` field, but the schema
+  only defined `businessTag` — renamed the schema field to `businessType`
+  and made it required to match validation.
+- The router was never imported/mounted in `server.js`.
+- `sendEmail(...)` was called as a generic function, but `emailService.js`
+  only exports named helpers (`sendVerificationEmail`, etc.). Now uses
+  `sendVerificationEmail` for the owner and a new
+  `sendBusinessVerificationEmail` for the business.
+
+## Not Yet Implemented
+- Business dashboard UI (edit business profile, view analytics for the claimed store).
+- UI for adding business admins / listing "my businesses" (the `/my-businesses`
+  and `/add-admin` endpoints exist but have no frontend yet).
+- Ability to switch/re-claim a different store after unclaiming (`/unclaim-store`
+  endpoint exists but has no UI trigger yet).
+
+## Original Planning Notes (superseded, kept for reference)
 I'll explore your app's current architecture to understand how to add business account creation. Let me start by examining the codebase structure:
 Based on your current architecture, here's how to add business account creation functionality:
 

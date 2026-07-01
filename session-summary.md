@@ -59,7 +59,7 @@
 ## Backend — Rankings & Users
 
 ### `backend/routes/rankings.js`
-- **Filtered out orphaned `UserStoreRanking` entries** (where `storeId` is null) in `/list`, `/comparisons`, and `/reorder` to prevent frontend crashes after store deletion.
+- **Filtered out orphaned `UserStoreRanking` entries** (where `storeId` is null)in `/list`, `/comparisons`, and `/reorder` to prevent frontend crashes after store deletion.
 
 ### `backend/routes/users.js`
 - **Added cleanup of orphaned documents** — When a user is deleted, all related `UserStoreRanking` and `Comparison` documents are now removed.

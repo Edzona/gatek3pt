@@ -9,6 +9,67 @@ export interface User {
   friends?: string[];
   role?: "user" | "admin";
   createdAt?: string;
+  userType?: "individual" | "business";
+  businesses?: Business[] | string[];
+}
+
+export type BusinessRole = "owner" | "admin" | "manager" | "stock_clerk";
+
+export interface BusinessStaffEntry {
+  user: Pick<User, "_id" | "name" | "email" | "avatarUrl"> | string;
+  role: "manager" | "stock_clerk";
+}
+
+export interface Business {
+  _id: string;
+  businessName: string;
+  businessEmail: string;
+  businessPhone?: string;
+  businessType: "Vintage" | "Streetwear" | "Luxury" | "Sneakers" | "Thrift" | "Accessories" | "Other";
+  owner: Pick<User, "_id" | "name" | "email"> | string;
+  admins?: string[];
+  staff?: BusinessStaffEntry[];
+  /** Present only on responses from /business/my-businesses — the caller's role on this business. */
+  myRole?: BusinessRole;
+  description?: string;
+  website?: string;
+  logoUrl?: string;
+  coverImageUrl?: string;
+  address?: string;
+  city?: string;
+  prefecture?: string;
+  zipCode?: string;
+  country?: string;
+  isVerified: boolean;
+  isActive?: boolean;
+  store?: Store | string | null;
+  createdAt?: string;
+}
+
+export interface Product {
+  _id: string;
+  business: string;
+  name: string;
+  description?: string;
+  price?: number;
+  category?: "Vintage" | "Streetwear" | "Luxury" | "Sneakers" | "Thrift" | "Accessories" | "Other";
+  sizes?: string[];
+  quantity?: number;
+  imageUrl?: string;
+  isAvailable?: boolean;
+  createdBy?: string;
+  createdAt?: string;
+}
+
+export interface BusinessPost {
+  _id: string;
+  business: string;
+  author: Pick<User, "_id" | "name" | "avatarUrl"> | string;
+  caption?: string;
+  imageUrl?: string;
+  product?: Pick<Product, "_id" | "name" | "imageUrl" | "price"> | string;
+  likes?: string[];
+  createdAt?: string;
 }
 
 export interface Store {

@@ -11,6 +11,10 @@ import rankingRoutes from "./routes/rankings.js";
 import userRoutes from "./routes/users.js";
 import friendRoutes from "./routes/friends.js";
 import feedRoutes from "./routes/feed.js";
+import businessAuthRoutes from "./routes/businessAuth.js";
+import businessRoutes from "./routes/business.js";
+import productRoutes from "./routes/products.js";
+import businessPostRoutes from "./routes/businessPosts.js";
 
 import verifyToken from "./middleware/verifyToken.js";
 // import storeRoutes from "./routes/store.js";
@@ -156,6 +160,10 @@ app.use("/uploads", express.static("uploads"));
 app.use("/api/users", userRoutes);
 app.use("/api/friends", friendRoutes);
 app.use("/api/feed", feedRoutes);
+app.use("/api/business", businessAuthRoutes);
+app.use("/api/business", businessRoutes);
+app.use("/api/products", productRoutes);
+app.use("/api/business-posts", businessPostRoutes);
 
 // ✅ Add profile route HERE, not in verifyToken.js
 app.get("/api/profile", verifyToken, (req, res) => {

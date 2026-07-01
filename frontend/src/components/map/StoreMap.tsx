@@ -14,6 +14,12 @@ interface StoreMapProps {
   userLocation?: { lat: number; lng: number };
   onStoreSelect?: (store: Store) => void;
   className?: string;
+  /** Store IDs that are already claimed by a business — rendered greyed-out and unclaimable. */
+  claimedStoreIds?: Set<string>;
+  /** When provided, the popup shows a "Claim this store" button instead of "Review". */
+  onClaimStore?: (store: Store) => void;
+  /** Store ID currently being claimed (shows a loading state on its button). */
+  claimingStoreId?: string | null;
 }
 
 export default function StoreMap({
@@ -22,6 +28,9 @@ export default function StoreMap({
   userLocation,
   onStoreSelect,
   className,
+  claimedStoreIds,
+  onClaimStore,
+  claimingStoreId,
 }: StoreMapProps) {
   const token = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
   const [selectedStore, setSelectedStore] = useState<Store | null>(null);
@@ -53,43 +62,48 @@ export default function StoreMap({
     () =>
       stores
         .filter((s) => s.latitude && s.longitude)
-        .map((store, index) => (
-          <Marker
-            key={store._id}
-            latitude={store.latitude}
-            longitude={store.longitude}
-            anchor="center"
-            onClick={(e) => {
-              e.originalEvent.stopPropagation();
-              handleMarkerClick(store);
-            }}
-          >
-            <motion.div
-              initial={{ scale: 0, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{
-                type: "spring",
-                stiffness: 400,
-                damping: 20,
-                delay: Math.min(index * 0.03, 0.9),
+        .map((store, index) => {
+          const isClaimed = claimedStoreIds?.has(store._id);
+          return (
+            <Marker
+              key={store._id}
+              latitude={store.latitude}
+              longitude={store.longitude}
+              anchor="center"
+              onClick={(e) => {
+                e.originalEvent.stopPropagation();
+                handleMarkerClick(store);
               }}
-              className={cn(
-                "relative flex items-center justify-center w-10 h-10 rounded-full shadow-lg cursor-pointer transition-transform hover:scale-110",
-                store.rating && store.rating >= 4
-                  ? "bg-brand-500 text-white"
-                  : "bg-white text-gray-700"
-              )}
             >
-              <MapPin className="w-5 h-5" />
-              {!!store.rating && (
-                <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-white text-[10px] font-bold flex items-center justify-center shadow-sm text-gray-900">
-                  {store.rating.toFixed(1)}
-                </span>
-              )}
-            </motion.div>
-          </Marker>
-        )),
-    [stores, handleMarkerClick]
+              <motion.div
+                initial={{ scale: 0, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={{
+                  type: "spring",
+                  stiffness: 400,
+                  damping: 20,
+                  delay: Math.min(index * 0.03, 0.9),
+                }}
+                className={cn(
+                  "relative flex items-center justify-center w-10 h-10 rounded-full shadow-lg cursor-pointer transition-transform hover:scale-110",
+                  isClaimed
+                    ? "bg-gray-300 text-gray-500"
+                    : store.rating && store.rating >= 4
+                    ? "bg-brand-500 text-white"
+                    : "bg-white text-gray-700"
+                )}
+              >
+                <MapPin className="w-5 h-5" />
+                {!!store.rating && (
+                  <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-white text-[10px] font-bold flex items-center justify-center shadow-sm text-gray-900">
+                    {store.rating.toFixed(1)}
+                  </span>
+                )}
+              </motion.div>
+            </Marker>
+          );
+        }),
+    [stores, handleMarkerClick, claimedStoreIds]
   );
 
   if (!token) {
@@ -166,13 +180,29 @@ export default function StoreMap({
                   {formatPriceRange(selectedStore.priceRange)}
                 </span>
               </div>
-              {onStoreSelect && (
-                <button
-                  onClick={() => onStoreSelect(selectedStore)}
-                  className="mt-3 w-full flex items-center justify-center gap-1 px-3 py-2 rounded-lg bg-brand-500 text-white text-sm font-medium hover:bg-brand-600 transition-colors"
-                >
-                  Review <ArrowRight className="w-4 h-4" />
-                </button>
+              {onClaimStore ? (
+                claimedStoreIds?.has(selectedStore._id) ? (
+                  <p className="mt-3 w-full text-center text-xs font-medium text-gray-500 bg-gray-100 rounded-lg py-2">
+                    Already claimed by another business
+                  </p>
+                ) : (
+                  <button
+                    onClick={() => onClaimStore(selectedStore)}
+                    disabled={claimingStoreId === selectedStore._id}
+                    className="mt-3 w-full flex items-center justify-center gap-1 px-3 py-2 rounded-lg bg-brand-500 text-white text-sm font-medium hover:bg-brand-600 disabled:opacity-60 transition-colors"
+                  >
+                    {claimingStoreId === selectedStore._id ? "Claiming…" : "Claim this store"}
+                  </button>
+                )
+              ) : (
+                onStoreSelect && (
+                  <button
+                    onClick={() => onStoreSelect(selectedStore)}
+                    className="mt-3 w-full flex items-center justify-center gap-1 px-3 py-2 rounded-lg bg-brand-500 text-white text-sm font-medium hover:bg-brand-600 transition-colors"
+                  >
+                    Review <ArrowRight className="w-4 h-4" />
+                  </button>
+                )
               )}
             </div>
           </Popup>

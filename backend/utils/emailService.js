@@ -126,6 +126,56 @@ export const sendLoginVerificationEmail = async (email, token, name) => {
   }
 };
 
+// Send business verification email
+export const sendBusinessVerificationEmail = async (email, token, businessName) => {
+  try {
+    const transporter = createTransporter();
+    const frontendBase = getFrontendBaseUrl();
+    const verificationUrl = `${frontendBase}/verify-business/${encodeURIComponent(
+      token
+    )}`;
+
+    const mailOptions = {
+      from: process.env.EMAIL_USER,
+      to: email,
+      subject: 'Verify Your Business - Finds App',
+      html: `
+        <div style="max-width: 600px; margin: 0 auto; font-family: Arial, sans-serif;">
+          <h2 style="color: #333;">Verify ${businessName}</h2>
+          <p>Thanks for registering your business with Finds. Please verify your business email address to activate your business account.</p>
+
+          <div style="text-align: center; margin: 30px 0;">
+            <a href="${verificationUrl}"
+               style="background-color: #007bff; color: white; padding: 12px 30px;
+                      text-decoration: none; border-radius: 5px; display: inline-block;">
+              Verify Business
+            </a>
+          </div>
+
+          <p>If the button doesn't work, copy and paste this link into your browser:</p>
+          <p style="word-break: break-all; color: #666;">${verificationUrl}</p>
+
+          <p style="color: #666; font-size: 14px;">
+            This verification link will expire in 24 hours.
+          </p>
+
+          <hr style="margin: 30px 0; border: none; border-top: 1px solid #eee;">
+          <p style="color: #999; font-size: 12px;">
+            If you didn't register a business with Finds, please ignore this email.
+          </p>
+        </div>
+      `,
+    };
+
+    await transporter.sendMail(mailOptions);
+    console.log(`Business verification email sent to ${email}`);
+    return true;
+  } catch (error) {
+    console.error('Error sending business verification email:', error);
+    return false;
+  }
+};
+
 // Send welcome email after verification
 export const sendWelcomeEmail = async (email, name) => {
   try {

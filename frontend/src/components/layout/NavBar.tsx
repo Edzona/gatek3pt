@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import useSWR from "swr";
+import { fetcher } from "@/lib/api";
 import { useAuthStore } from "@/store/authStore";
 import { cn } from "@/lib/utils";
 import Avatar from "@/components/ui/Avatar";
@@ -14,14 +16,26 @@ import {
   LogOut,
   Menu,
   X,
+  LayoutDashboard,
+  Shirt,
+  Megaphone,
+  UserCog,
 } from "lucide-react";
 import { useState } from "react";
+import type { Business } from "@/lib/types";
 
-const links = [
+const individualLinks = [
   { href: "/discover", label: "Discover", icon: Compass },
   { href: "/rankings", label: "Rankings", icon: Trophy },
   { href: "/feed", label: "Feed", icon: Rss },
   { href: "/friends", label: "Friends", icon: Users },
+];
+
+const businessLinks = [
+  { href: "/business/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/business/dashboard?tab=stock", label: "Stock", icon: Shirt },
+  { href: "/business/dashboard?tab=posts", label: "Posts", icon: Megaphone },
+  { href: "/business/dashboard?tab=team", label: "Team", icon: UserCog },
 ];
 
 export default function NavBar() {
@@ -30,12 +44,23 @@ export default function NavBar() {
   const [open, setOpen] = useState(false);
   const { user, isAuthenticated, isAdmin, logout } = useAuthStore();
 
+  const isBusinessAccount = user?.userType === "business";
+
+  // Individual users who are staff/admin on a business get a "Dashboard"
+  // link too, without swapping their whole nav to the business layout.
+  const { data: myBusinesses } = useSWR<Business[]>(
+    isAuthenticated && !isBusinessAccount ? "/business/my-businesses" : null,
+    fetcher
+  );
+  const hasStaffAccess = !!myBusinesses?.length;
+
   // Hide nav on auth/landing pages
   if (
     pathname === "/" ||
     pathname.startsWith("/login") ||
     pathname.startsWith("/register") ||
-    pathname.startsWith("/verify-email")
+    pathname.startsWith("/verify-email") ||
+    pathname.startsWith("/verify-business")
   ) {
     return null;
   }
@@ -44,6 +69,12 @@ export default function NavBar() {
     logout();
     router.push("/login");
   };
+
+  const links = isBusinessAccount
+    ? businessLinks
+    : hasStaffAccess
+    ? [...individualLinks, { href: "/business/dashboard", label: "Dashboard", icon: LayoutDashboard }]
+    : individualLinks;
 
   return (
     <header className="sticky top-0 z-40 bg-surface-light/85 backdrop-blur-md border-b border-brand-200/70">
