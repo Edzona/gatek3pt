@@ -79,6 +79,19 @@ router.get("/claimed-stores", async (req, res) => {
   }
 });
 
+// GET /api/business/public - all businesses with their claimed stores (for discover page)
+router.get("/public", async (req, res) => {
+  try {
+    const businesses = await Business.find({ store: { $ne: null } })
+      .populate("store")
+      .select("_id businessName store");
+    res.json(businesses);
+  } catch (error) {
+    console.error("Fetch public businesses error:", error);
+    res.status(500).json({ error: "Failed to fetch businesses" });
+  }
+});
+
 // GET /api/business/:businessId - public business details
 router.get("/:businessId", async (req, res) => {
   try {

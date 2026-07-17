@@ -31,11 +31,7 @@ export default function ClaimStorePage() {
   }, [user]);
 
   useEffect(() => {
-    if (!isAuthenticated) {
-      router.push("/login-business");
-      return;
-    }
-    if (business?.store) {
+    if (isAuthenticated && business?.store) {
       // Already linked to a store — nothing to claim.
       router.push("/business/dashboard");
     }
@@ -99,6 +95,11 @@ export default function ClaimStorePage() {
   };
 
   const handleClaim = async (store: Store) => {
+    if (!isAuthenticated) {
+      toast.error("Please log in to claim a store");
+      router.push("/login-business");
+      return;
+    }
     if (!business) {
       toast.error("No business account found on this login.");
       return;

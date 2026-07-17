@@ -4,9 +4,10 @@ import "mapbox-gl/dist/mapbox-gl.css";
 import { useState, useCallback, useMemo, useEffect } from "react";
 import Map, { Marker, Popup, NavigationControl, GeolocateControl } from "react-map-gl";
 import { motion } from "framer-motion";
-import { MapPin, Star, ArrowRight } from "lucide-react";
+import { MapPin, Star, ArrowRight, Building2 } from "lucide-react";
 import { cn, getRatingColor, formatPriceRange } from "@/lib/utils";
-import type { Store } from "@/lib/types";
+import type { Store, Business } from "@/lib/types";
+import { useRouter } from "next/navigation";
 
 interface StoreMapProps {
   stores: Store[];
@@ -20,6 +21,8 @@ interface StoreMapProps {
   onClaimStore?: (store: Store) => void;
   /** Store ID currently being claimed (shows a loading state on its button). */
   claimingStoreId?: string | null;
+  /** Businesses linked to stores - used to show "View Business" button */
+  businesses?: Business[];
 }
 
 export default function StoreMap({
@@ -31,14 +34,25 @@ export default function StoreMap({
   claimedStoreIds,
   onClaimStore,
   claimingStoreId,
+  businesses,
 }: StoreMapProps) {
   const token = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
+  const router = useRouter();
   const [selectedStore, setSelectedStore] = useState<Store | null>(null);
   const [viewState, setViewState] = useState({
     latitude: initialCenter.lat,
     longitude: initialCenter.lng,
     zoom: 12,
   });
+
+  // Find the business linked to the selected store
+  const linkedBusiness = useMemo(() => {
+    if (!selectedStore || !businesses) return null;
+    return businesses.find((b) => {
+      const storeId = typeof b.store === "object" ? b.store?._id : b.store;
+      return storeId === selectedStore._id;
+    });
+  }, [selectedStore, businesses]);
 
   // Recenter when the first store changes (e.g. after a search)
   useEffect(() => {
@@ -195,14 +209,24 @@ export default function StoreMap({
                   </button>
                 )
               ) : (
-                onStoreSelect && (
-                  <button
-                    onClick={() => onStoreSelect(selectedStore)}
-                    className="mt-3 w-full flex items-center justify-center gap-1 px-3 py-2 rounded-lg bg-brand-500 text-white text-sm font-medium hover:bg-brand-600 transition-colors"
-                  >
-                    Review <ArrowRight className="w-4 h-4" />
-                  </button>
-                )
+                <div className="mt-3 flex gap-2">
+                  {onStoreSelect && (
+                    <button
+                      onClick={() => onStoreSelect(selectedStore)}
+                      className="flex-1 flex items-center justify-center gap-1 px-3 py-2 rounded-lg bg-brand-500 text-white text-sm font-medium hover:bg-brand-600 transition-colors"
+                    >
+                      Review <ArrowRight className="w-4 h-4" />
+                    </button>
+                  )}
+                  {linkedBusiness && (
+                    <button
+                      onClick={() => router.push(`/business/${linkedBusiness._id}`)}
+                      className="flex-1 flex items-center justify-center gap-1 px-3 py-2 rounded-lg bg-stone-900 text-white text-sm font-medium hover:bg-stone-800 transition-colors"
+                    >
+                      <Building2 className="w-4 h-4" /> View Business
+                    </button>
+                  )}
+                </div>
               )}
             </div>
           </Popup>

@@ -7,7 +7,7 @@ import { Search, MapPin, Navigation } from "lucide-react";
 import toast from "react-hot-toast";
 import { fetcher } from "@/lib/api";
 import { formatPriceRange } from "@/lib/utils";
-import type { Store } from "@/lib/types";
+import type { Store, Business } from "@/lib/types";
 import StoreMap from "@/components/map/StoreMap";
 import { useStoreCache } from "@/store/storeCache";
 import Card from "@/components/ui/Card";
@@ -47,6 +47,9 @@ export default function DiscoverPage() {
     onSuccess: () => setIsSearching(false),
     onError: () => setIsSearching(false),
   });
+
+  // Fetch all businesses with claimed stores to show "View Business" button on map popups
+  const { data: businesses } = useSWR<Business[]>("/business/public", fetcher);
 
   useEffect(() => {
     if (data?.length) cacheStores(data);
@@ -182,6 +185,7 @@ export default function DiscoverPage() {
               stores={stores}
               userLocation={userLocation ?? undefined}
               onStoreSelect={(s) => router.push(`/store/${s._id}`)}
+              businesses={businesses}
             />
 
             <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">

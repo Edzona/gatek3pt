@@ -45,13 +45,18 @@ export default function NavBar() {
 
   const isBusinessAccount = user?.userType === "business" || (Array.isArray(user?.businesses) && user.businesses.length > 0);
 
-  // Individual users who are staff/admin on a business get a "Dashboard"
-  // link too, without swapping their whole nav to the business layout.
+  // Fetch businesses for both business accounts (to get business name) and staff users
   const { data: myBusinesses } = useSWR<Business[]>(
-    isAuthenticated && !isBusinessAccount ? "/business/my-businesses" : null,
+    isAuthenticated && isBusinessAccount ? "/business/my-businesses" : null,
     fetcher
   );
   const hasStaffAccess = !!myBusinesses?.length;
+
+  // For business account owners (userType === "business"), display the business name instead of owner name
+  // Individual users (including staff) see their own name
+  const displayName = user?.userType === "business" && myBusinesses?.[0]?.businessName
+    ? myBusinesses[0].businessName
+    : user?.name;
 
   // Hide nav on auth/landing pages
   if (
@@ -129,7 +134,7 @@ export default function NavBar() {
           {isAuthenticated ? (
             <>
               <Link href={profileHref} className="flex items-center gap-2">
-                <Avatar name={user?.name} src={user?.avatarUrl} size="sm" />
+                <Avatar name={displayName} src={user?.avatarUrl} size="sm" />
               </Link>
               <button
                 onClick={handleLogout}
@@ -181,7 +186,7 @@ export default function NavBar() {
             onClick={() => setOpen(false)}
             className="flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-semibold text-stone-700 hover:bg-brand-100"
           >
-            <Avatar name={user?.name} src={user?.avatarUrl} size="sm" />
+            <Avatar name={displayName} src={user?.avatarUrl} size="sm" />
             Profile
           </Link>
           {isAdmin && (
