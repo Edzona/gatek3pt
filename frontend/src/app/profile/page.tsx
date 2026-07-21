@@ -8,7 +8,8 @@ import api, { fetcher, apiError } from "@/lib/api";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { useAuthStore } from "@/store/authStore";
 import Avatar from "@/components/ui/Avatar";
-import Button from "@/components/ui/Button";
+import RetroWindow from "@/components/ui/RetroWindow";
+import RetroButton from "@/components/ui/RetroButton";
 import ReviewCard from "@/components/reviews/ReviewCard";
 import { PageLoader } from "@/components/ui/Spinner";
 import type { Review, User } from "@/lib/types";
@@ -68,15 +69,16 @@ export default function ProfilePage() {
   };
 
   return (
-    <div className="min-h-screen bg-surface-light">
-      <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    <div className="min-h-screen bg-win-cream p-4 sm:p-6 lg:p-8">
+      <div className="max-w-2xl mx-auto">
+        <RetroWindow title="Profile">
         <div className="bg-white rounded-3xl shadow-soft p-6">
           <div className="flex items-center gap-4 mb-6">
             <div className="relative">
               <Avatar name={me?.name} src={me?.avatarUrl} size="xl" />
               <button
                 onClick={() => fileRef.current?.click()}
-                className="absolute bottom-0 right-0 p-2 rounded-full bg-brand-500 text-white shadow-lg hover:bg-brand-600"
+                className="absolute bottom-0 right-0 win95-icon-btn"
                 aria-label="Change avatar"
               >
                 <Camera className="w-4 h-4" />
@@ -90,7 +92,7 @@ export default function ProfilePage() {
               />
             </div>
             <div>
-              <h1 className="text-2xl font-bold">{me?.name}</h1>
+              <h1 className="text-2xl font-bold font-retro">{me?.name}</h1>
               <p className="text-gray-500">{me?.email}</p>
             </div>
           </div>
@@ -101,7 +103,7 @@ export default function ProfilePage() {
               <input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                className="win95-input"
               />
             </div>
             <div>
@@ -111,7 +113,7 @@ export default function ProfilePage() {
                 onChange={(e) => setBio(e.target.value)}
                 rows={2}
                 maxLength={280}
-                className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                className="win95-textarea"
               />
             </div>
             <div>
@@ -119,12 +121,12 @@ export default function ProfilePage() {
               <input
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
-                className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                className="win95-input"
               />
             </div>
-            <Button onClick={save} isLoading={saving} className="flex items-center gap-2">
+            <RetroButton onClick={save} isLoading={saving} className="flex items-center gap-2">
               <Save className="w-4 h-4" /> Save changes
-            </Button>
+            </RetroButton>
           </div>
         </div>
 
@@ -142,6 +144,7 @@ export default function ProfilePage() {
             <p className="text-gray-500 py-4">No reviews yet.</p>
           )}
         </section>
+        </RetroWindow>
       </div>
     </div>
   );

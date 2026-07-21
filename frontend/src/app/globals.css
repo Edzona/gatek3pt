@@ -29,6 +29,102 @@
   }
 }
 
+@layer components {
+  .win95-window {
+    @apply bg-win-gray;
+    border: 2px solid;
+    border-color: #ffffff #808080 #808080 #ffffff;
+  }
+
+  .win95-title-bar {
+    @apply flex items-center justify-between px-1 h-6 text-xs text-white select-none;
+  }
+
+  .win95-title-bar-active {
+    background: linear-gradient(90deg, #000080 0%, #1084d0 100%);
+  }
+
+  .win95-title-bar-inactive {
+    background: #7f7f7f;
+  }
+
+  .win95-title-text {
+    @apply font-bold tracking-wide;
+  }
+
+  .win95-title-btn {
+    @apply w-5 h-5 bg-win-gray text-black flex items-center justify-center text-[10px] leading-none;
+    border: 1px solid;
+    border-color: #ffffff #808080 #808080 #ffffff;
+  }
+
+  .win95-content {
+    @apply p-3;
+  }
+
+  .win95-btn {
+    @apply inline-flex items-center justify-center gap-1 px-3 py-1 bg-win-gray text-black text-sm font-retro cursor-pointer;
+    border: 2px solid;
+    border-color: #ffffff #808080 #808080 #ffffff;
+  }
+
+  .win95-btn:active,
+  .win95-btn.active {
+    border-color: #808080 #ffffff #ffffff #808080;
+  }
+
+  .win95-icon-btn {
+    @apply inline-flex items-center justify-center p-1 bg-win-gray text-black;
+    border: 2px solid;
+    border-color: #ffffff #808080 #808080 #ffffff;
+  }
+
+  .win95-icon-btn:active {
+    border-color: #808080 #ffffff #ffffff #808080;
+  }
+
+  .win95-input {
+    @apply w-full bg-white text-black px-2 py-1 text-sm font-retro outline-none;
+    border: 2px solid;
+    border-color: #808080 #ffffff #ffffff #808080;
+  }
+
+  .win95-textarea {
+    @apply w-full bg-white text-black px-2 py-1 text-sm font-retro outline-none;
+    border: 2px solid;
+    border-color: #808080 #ffffff #ffffff #808080;
+    resize: vertical;
+  }
+
+  .win95-tab {
+    @apply inline-flex items-center gap-2 px-3 py-1 bg-win-gray text-black text-sm font-retro whitespace-nowrap;
+    border: 2px solid;
+    border-color: #ffffff #808080 #808080 #ffffff;
+  }
+
+  .win95-tab-active {
+    @apply inline-flex items-center gap-2 px-3 py-1 bg-win-gray text-black text-sm font-retro whitespace-nowrap;
+    border: 2px solid;
+    border-color: #808080 #ffffff #ffffff #808080;
+  }
+
+  .win95-taskbar {
+    @apply bg-win-gray border-t-2 border-white;
+  }
+
+  .win95-nav-btn {
+    @apply flex items-center gap-2 px-3 py-1 bg-win-gray text-black text-sm font-retro;
+    border: 2px solid;
+    border-color: #ffffff #808080 #808080 #ffffff;
+  }
+
+  .win95-nav-btn-active {
+    @apply flex items-center gap-2 px-3 py-1 bg-win-gray text-black text-sm font-retro;
+    border: 2px solid;
+    border-color: #808080 #ffffff #ffffff #808080;
+  }
+}
+
 /* Mapbox custom styles */
 .mapboxgl-popup-content {
   @apply rounded-2xl p-0 overflow-hidden shadow-lifted;

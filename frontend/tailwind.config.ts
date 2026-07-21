@@ -9,6 +9,16 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        win: {
+          cream: "#F1EDE5",
+          gray: "#c0c0c0",
+          dark: "#808080",
+          darker: "#404040",
+          black: "#000000",
+          white: "#ffffff",
+          navy: "#000080",
+          blue: "#1084d0",
+        },
         brand: {
           50: "#f4f1ea",
           100: "#e7dfd0",
@@ -35,6 +45,7 @@ const config: Config = {
       },
       fontFamily: {
         sans: ["var(--font-inter)", "system-ui", "sans-serif"],
+        retro: ["Tahoma", "MS Sans Serif", "sans-serif"],
       },
       borderRadius: {
         "2xl": "1rem",

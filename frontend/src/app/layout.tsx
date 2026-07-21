@@ -28,13 +28,15 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body className="font-sans">
+      <body className="font-retro">
         <BackendStatus />
         <Providers>
-          <Suspense fallback={null}>
-            <NavBar />
-          </Suspense>
-          {children}
+          <div className="min-h-screen bg-win-cream">
+            <Suspense fallback={null}>
+              <NavBar />
+            </Suspense>
+            {children}
+          </div>
         </Providers>
       </body>
     </html>

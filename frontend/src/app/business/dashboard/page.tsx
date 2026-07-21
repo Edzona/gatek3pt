@@ -8,6 +8,7 @@ import { LayoutDashboard, Shirt, Megaphone, UserCog, Settings } from "lucide-rea
 import { fetcher } from "@/lib/api";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { PageLoader } from "@/components/ui/Spinner";
+import RetroWindow from "@/components/ui/RetroWindow";
 import { cn } from "@/lib/utils";
 import type { Business } from "@/lib/types";
 import OverviewTab from "@/components/business/OverviewTab";
@@ -69,18 +70,17 @@ function DashboardContent() {
   const setTab = (t: Tab) => router.push(`/business/dashboard?tab=${t}`);
 
   return (
-    <div className="min-h-screen bg-surface-light">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div className="min-h-screen bg-win-cream p-4 sm:p-6 lg:p-8">
+      <div className="max-w-5xl mx-auto">
+        <RetroWindow title="Business Dashboard">
         <div className="flex gap-2 overflow-x-auto pb-4 mb-6 border-b border-brand-200/70">
           {visibleTabs.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
               onClick={() => setTab(id)}
               className={cn(
-                "flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap transition-colors",
-                tab === id
-                  ? "bg-stone-950 text-surface-light"
-                  : "text-stone-600 hover:bg-brand-100 hover:text-stone-950"
+                "win95-tab",
+                tab === id && "win95-tab-active"
               )}
             >
               <Icon className="w-4 h-4" />
@@ -105,6 +105,7 @@ function DashboardContent() {
             }
           />
         )}
+        </RetroWindow>
       </div>
     </div>
   );

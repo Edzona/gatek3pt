@@ -9,6 +9,12 @@ import { cn, getRatingColor, formatPriceRange } from "@/lib/utils";
 import type { Store, Business } from "@/lib/types";
 import { useRouter } from "next/navigation";
 
+function getRegion(lat: number, lng: number): 'japan' | 'usa' | null {
+  if (lat >= 20 && lat <= 46 && lng >= 122 && lng <= 146) return 'japan';
+  if (lat >= 24 && lat <= 49 && lng >= -125 && lng <= -66) return 'usa';
+  return null;
+}
+
 interface StoreMapProps {
   stores: Store[];
   initialCenter?: { lat: number; lng: number };
@@ -44,6 +50,15 @@ export default function StoreMap({
     longitude: initialCenter.lng,
     zoom: 12,
   });
+
+  const [mapStyle, setMapStyle] = useState("mapbox://styles/mapbox/light-v11");
+
+  const region = useMemo(() => {
+    const target = stores[0];
+    const lat = target?.latitude ?? initialCenter.lat;
+    const lng = target?.longitude ?? initialCenter.lng;
+    return getRegion(lat, lng);
+  }, [stores, initialCenter]);
 
   // Find the business linked to the selected store
   const linkedBusiness = useMemo(() => {
@@ -100,11 +115,13 @@ export default function StoreMap({
                 }}
                 className={cn(
                   "relative flex items-center justify-center w-10 h-10 rounded-full shadow-lg cursor-pointer transition-transform hover:scale-110",
-                  isClaimed
-                    ? "bg-gray-300 text-gray-500"
-                    : store.rating && store.rating >= 4
-                    ? "bg-brand-500 text-white"
-                    : "bg-white text-gray-700"
+                  (() => {
+                    if (region === 'japan') return 'bg-red-600 text-white';
+                    if (region === 'usa') return 'bg-white text-blue-600 border-2 border-red-600';
+                    if (isClaimed) return 'bg-gray-300 text-gray-500';
+                    if (store.rating && store.rating >= 4) return 'bg-brand-500 text-white';
+                    return 'bg-white text-gray-700';
+                  })()
                 )}
               >
                 <MapPin className="w-5 h-5" />
@@ -117,7 +134,7 @@ export default function StoreMap({
             </Marker>
           );
         }),
-    [stores, handleMarkerClick, claimedStoreIds]
+    [stores, handleMarkerClick, claimedStoreIds, region]
   );
 
   if (!token) {
@@ -141,7 +158,7 @@ export default function StoreMap({
       <Map
         {...viewState}
         onMove={(evt) => setViewState(evt.viewState)}
-        mapStyle="mapbox://styles/mapbox/light-v11"
+        mapStyle={mapStyle}
         mapboxAccessToken={token}
         style={{ width: "100%", height: "100%" }}
       >
@@ -232,6 +249,22 @@ export default function StoreMap({
           </Popup>
         )}
       </Map>
+
+      <div className="absolute top-3 left-3 z-10 flex gap-1">
+        {[
+          { id: "mapbox://styles/mapbox/light-v11", label: "Light" },
+          { id: "mapbox://styles/mapbox/dark-v11", label: "Dark" },
+          { id: "mapbox://styles/mapbox/satellite-streets-v12", label: "Sat" },
+        ].map((s) => (
+          <button
+            key={s.id}
+            onClick={() => setMapStyle(s.id)}
+            className={cn("win95-tab", mapStyle === s.id && "win95-tab-active")}
+          >
+            {s.label}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

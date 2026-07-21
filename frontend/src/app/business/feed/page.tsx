@@ -5,6 +5,7 @@ import { fetcher } from "@/lib/api";
 import { PageLoader } from "@/components/ui/Spinner";
 import type { BusinessPost, Business, User } from "@/lib/types";
 import Avatar from "@/components/ui/Avatar";
+import RetroWindow from "@/components/ui/RetroWindow";
 
 export default function BusinessFeedPage() {
   const { data: myBusinesses } = useSWR<Business[]>("/business/my-businesses", fetcher);
@@ -20,11 +21,12 @@ export default function BusinessFeedPage() {
   const business = myBusinesses?.[0];
 
   return (
-    <div className="min-h-screen bg-surface-light">
-      <div className="max-w-2xl mx-auto px-4 py-8">
-        <h1 className="text-2xl font-black text-stone-950 mb-6">
-          {business?.businessName || "Business"} Feed
-        </h1>
+    <div className="min-h-screen bg-win-cream p-4 sm:p-6 lg:p-8">
+      <div className="max-w-2xl mx-auto">
+        <RetroWindow title="Business Feed">
+        <div className="mb-4">
+          <p className="text-sm font-retro text-win-dark">{business?.businessName || "Business"}</p>
+        </div>
 
         {posts?.length ? (
           <div className="space-y-4">
@@ -54,6 +56,7 @@ export default function BusinessFeedPage() {
             <p className="text-stone-400 text-xs mt-2">Go to the Dashboard to create your first post.</p>
           </div>
         )}
+        </RetroWindow>
       </div>
     </div>
   );

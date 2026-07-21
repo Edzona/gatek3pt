@@ -8,6 +8,7 @@ import { fetcher } from "@/lib/api";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
 import Avatar from "@/components/ui/Avatar";
 import { PageLoader } from "@/components/ui/Spinner";
+import RetroWindow from "@/components/ui/RetroWindow";
 import type { User } from "@/lib/types";
 
 export default function UsersPage() {
@@ -24,9 +25,10 @@ export default function UsersPage() {
   );
 
   return (
-    <div className="min-h-screen bg-surface-light">
-      <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <h1 className="text-4xl font-bold gradient-text mb-6">Community</h1>
+    <div className="min-h-screen bg-win-cream p-4 sm:p-6 lg:p-8">
+      <div className="max-w-2xl mx-auto">
+        <RetroWindow title="Community">
+        <div className="mb-4" />
 
         <div className="relative mb-6">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
@@ -34,7 +36,7 @@ export default function UsersPage() {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search people…"
-            className="w-full pl-12 pr-4 py-3 rounded-full border border-gray-200 bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"
+            className="win95-input pl-10"
           />
         </div>
 
@@ -64,6 +66,7 @@ export default function UsersPage() {
             ))}
           </div>
         )}
+        </RetroWindow>
       </div>
     </div>
   );

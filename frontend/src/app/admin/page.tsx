@@ -10,6 +10,8 @@ import { useAuthStore } from "@/store/authStore";
 import Avatar from "@/components/ui/Avatar";
 import RatingBadge from "@/components/ui/RatingBadge";
 import { PageLoader } from "@/components/ui/Spinner";
+import RetroWindow from "@/components/ui/RetroWindow";
+import { cn } from "@/lib/utils";
 import type { Review, User } from "@/lib/types";
 
 type Tab = "users" | "reviews";
@@ -69,18 +71,17 @@ export default function AdminPage() {
   };
 
   return (
-    <div className="min-h-screen bg-surface-light">
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <h1 className="text-4xl font-bold gradient-text mb-6">Admin</h1>
+    <div className="min-h-screen bg-win-cream p-4 sm:p-6 lg:p-8">
+      <div className="max-w-3xl mx-auto">
+        <RetroWindow title="Admin">
+        <div className="mb-4" />
 
         <div className="flex gap-2 mb-8">
           {(["users", "reviews"] as const).map((t) => (
             <button
               key={t}
               onClick={() => setTab(t)}
-              className={`px-4 py-2 rounded-full text-sm font-medium capitalize transition-all ${
-                tab === t ? "bg-brand-500 text-white shadow-lg" : "bg-white text-gray-700 hover:bg-gray-100"
-              }`}
+              className={cn("capitalize", tab === t ? "win95-tab-active" : "win95-tab")}
             >
               {t}
             </button>
@@ -106,7 +107,7 @@ export default function AdminPage() {
                 {u.role === "admin" ? (
                   <button
                     onClick={() => setRole(u._id, "user")}
-                    className="p-2 rounded-full bg-gray-100 text-gray-600 hover:bg-gray-200"
+                    className="win95-icon-btn"
                     title="Demote to user"
                   >
                     <ShieldOff className="w-4 h-4" />
@@ -114,7 +115,7 @@ export default function AdminPage() {
                 ) : (
                   <button
                     onClick={() => setRole(u._id, "admin")}
-                    className="p-2 rounded-full bg-brand-50 text-brand-600 hover:bg-brand-100"
+                    className="win95-icon-btn"
                     title="Promote to admin"
                   >
                     <Shield className="w-4 h-4" />
@@ -122,7 +123,7 @@ export default function AdminPage() {
                 )}
                 <button
                   onClick={() => deleteUser(u._id)}
-                  className="p-2 rounded-full bg-red-50 text-red-500 hover:bg-red-100"
+                  className="win95-icon-btn text-red-700"
                   title="Delete user"
                 >
                   <Trash2 className="w-4 h-4" />
@@ -150,7 +151,7 @@ export default function AdminPage() {
                       <RatingBadge rating={r.rating} />
                       <button
                         onClick={() => deleteReview(r._id)}
-                        className="p-2 rounded-full bg-red-50 text-red-500 hover:bg-red-100"
+                        className="win95-icon-btn text-red-700"
                         title="Delete review"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -163,6 +164,7 @@ export default function AdminPage() {
             })}
           </div>
         )}
+        </RetroWindow>
       </div>
     </div>
   );

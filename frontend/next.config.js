@@ -1,8 +1,16 @@
+const path = require("path");
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  turbopack: {
+    root: path.resolve(__dirname),
+  },
   images: {
-    domains: ["res.cloudinary.com", "maps.googleapis.com"],
+    remotePatterns: [
+      { protocol: "https", hostname: "res.cloudinary.com" },
+      { protocol: "https", hostname: "maps.googleapis.com" },
+    ],
   },
   async rewrites() {
     const apiBase = process.env.BACKEND_URL || "http://localhost:4000";

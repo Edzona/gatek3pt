@@ -888,3 +888,29 @@ After successful migration:
 **Shadows:**
 - Soft: `0 4px 20px -2px rgba(0, 0, 0, 0.08)`
 - Lifted: `0 12px 40px -4px rgba(0, 0, 0, 0.12)`
+
+---
+
+## Recent Implementation Updates
+
+The following changes have been applied to the existing `frontend/` codebase since this plan was written:
+
+### Retro Windows 95 / 97 Theming
+
+- Added a `win` color palette to `tailwind.config.ts` including `cream` (`#F1EDE5`), `gray` (`#c0c0c0`), `dark` (`#808080`), `darker` (`#404040`), `black`, `white`, `navy`, and `blue`, plus a retro font stack (`Tahoma`, `MS Sans Serif`).
+- Added `.win95-*` utility classes to `frontend/src/app/globals.css` for raised/sunken borders and retro controls; normalized all dark border shades to `#808080`.
+- Created `frontend/src/components/ui/RetroWindow.tsx` and `frontend/src/components/ui/RetroButton.tsx` for reusable retro chrome.
+- Wrapped admin, business dashboard/feed, users, profile, and other pages in `RetroWindow` and replaced `bg-win-teal` with `bg-win-cream`.
+- Fixed a Next.js hydration mismatch by moving the retro desktop background off the `<body>` tag and onto a wrapper `<div>` in `layout.tsx`.
+
+### Tooling / Configuration
+
+- Updated `frontend/next.config.js` to replace deprecated `images.domains` with `images.remotePatterns` and set `turbopack.root`.
+- Added missing `lucide-react` dependency and cleared the `.next` cache.
+
+### Discover Page & Map
+
+- Redesigned `frontend/src/app/discover/page.tsx` into a two-column desk-space layout with the map on the left and search results on the right, including social action buttons (love, want-to-go, share).
+- Added an in-map style selector to `frontend/src/components/map/StoreMap.tsx` allowing users to switch between Light, Dark, and Satellite Mapbox styles.
+- Added region-aware marker bubble styling: Japan searches render red bubbles with white pins; USA searches render white bubbles with blue pins and red borders.
+- Made Discover text search fire immediately without waiting for geolocation (using cached `userLocation` when available) and added toast error handling for backend failures.

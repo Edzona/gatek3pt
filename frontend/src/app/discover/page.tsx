@@ -3,17 +3,17 @@
 import { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import useSWR from "swr";
-import { Search, MapPin, Navigation } from "lucide-react";
+import { Search, MapPin, Navigation, Heart, Bookmark } from "lucide-react";
 import toast from "react-hot-toast";
-import { fetcher } from "@/lib/api";
-import { formatPriceRange } from "@/lib/utils";
+import { fetcher, apiError } from "@/lib/api";
+import { formatPriceRange, cn } from "@/lib/utils";
 import type { Store, Business } from "@/lib/types";
 import StoreMap from "@/components/map/StoreMap";
 import { useStoreCache } from "@/store/storeCache";
-import Card from "@/components/ui/Card";
 import RatingBadge from "@/components/ui/RatingBadge";
-import Button from "@/components/ui/Button";
+import RetroButton from "@/components/ui/RetroButton";
 import { PageLoader } from "@/components/ui/Spinner";
+import RetroWindow from "@/components/ui/RetroWindow";
 
 const CATEGORIES = ["All", "Vintage", "Streetwear", "Luxury", "Sneakers", "Thrift", "Accessories"];
 
@@ -24,12 +24,17 @@ export default function DiscoverPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [mode, setMode] = useState<SearchMode>("text");
   const [category, setCategory] = useState("All");
-  const [trigger, setTrigger] = useState<{ type: "text"; q: string; lat?: number; lng?: number } | { type: "nearby"; lat: number; lng: number } | null>(null);
+  const [trigger, setTrigger] = useState<
+    | { type: "text"; q: string; lat?: number; lng?: number }
+    | { type: "nearby"; lat: number; lng: number }
+    | null
+  >(null);
   const [isSearching, setIsSearching] = useState(false);
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [loved, setLoved] = useState<Set<string>>(new Set());
+  const [wantToGo, setWantToGo] = useState<Set<string>>(new Set());
   const cacheStores = useStoreCache((s) => s.cache);
 
-  // Build SWR key only when triggered
   const swrKey = useMemo(() => {
     if (!trigger) return null;
     if (trigger.type === "text") {
@@ -45,10 +50,12 @@ export default function DiscoverPage() {
 
   const { data, isLoading } = useSWR<Store[]>(swrKey, fetcher, {
     onSuccess: () => setIsSearching(false),
-    onError: () => setIsSearching(false),
+    onError: (err) => {
+      setIsSearching(false);
+      toast.error(apiError(err, "Search failed"));
+    },
   });
 
-  // Fetch all businesses with claimed stores to show "View Business" button on map popups
   const { data: businesses } = useSWR<Business[]>("/business/public", fetcher);
 
   useEffect(() => {
@@ -67,31 +74,15 @@ export default function DiscoverPage() {
 
   const doSearch = () => {
     if (hasInput) {
-      // Text search, biased toward the user's current location when available
       setMode("text");
       setIsSearching(true);
-      if (navigator.geolocation) {
-        navigator.geolocation.getCurrentPosition(
-          (pos) => {
-            setUserLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
-            setTrigger({
-              type: "text",
-              q: searchTerm,
-              lat: pos.coords.latitude,
-              lng: pos.coords.longitude,
-            });
-          },
-          () => {
-            // Location denied/unavailable — fall back to unbiased text search
-            setTrigger({ type: "text", q: searchTerm });
-          },
-          { enableHighAccuracy: true, timeout: 5000 }
-        );
-      } else {
-        setTrigger({ type: "text", q: searchTerm });
-      }
+      setTrigger({
+        type: "text",
+        q: searchTerm,
+        lat: userLocation?.lat,
+        lng: userLocation?.lng,
+      });
     } else {
-      // Nearby search (default when no input)
       setMode("nearby");
       if (!navigator.geolocation) {
         toast.error("Geolocation not supported in your browser");
@@ -118,121 +109,139 @@ export default function DiscoverPage() {
 
   const loading = isLoading || isSearching;
 
+  const toggleLoved = (id: string) => {
+    setLoved((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+        toast("Removed from loves");
+      } else {
+        next.add(id);
+        toast.success("Loved");
+      }
+      return next;
+    });
+  };
+
+  const toggleWantToGo = (id: string) => {
+    setWantToGo((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+        toast("Removed from want-to-go list");
+      } else {
+        next.add(id);
+        toast.success("Saved to want-to-go list");
+      }
+      return next;
+    });
+  };
+
   return (
-    <div className="min-h-screen bg-surface-light">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="mb-8">
-          <h1 className="text-4xl font-black tracking-[-0.05em] text-stone-950 mb-2 uppercase">Discover Stores</h1>
-          <p className="text-stone-600">gatekeeptwin</p>
-        </div>
+    <div className="h-[calc(100vh-3.5rem)] bg-win-cream p-4">
+      <div className="grid grid-cols-1 lg:grid-cols-[1fr_420px] gap-4 h-full">
+        <RetroWindow title="Map" className="h-full flex flex-col" contentClassName="p-0 overflow-hidden flex-1">
+          <StoreMap
+            stores={stores}
+            userLocation={userLocation ?? undefined}
+            onStoreSelect={(s) => router.push(`/store/${s._id}`)}
+            businesses={businesses}
+            className="h-full rounded-none"
+          />
+        </RetroWindow>
 
-        {/* Search controls */}
-        <div className="bg-surface/90 border border-brand-200/70 rounded-2xl shadow-soft p-4 mb-6">
-          <div className="flex flex-col sm:flex-row gap-3">
-            <div className="relative flex-1">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-stone-400" />
-              <input
-                type="text"
-                placeholder="Search stores by name or area…"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && doSearch()}
-                className="w-full pl-12 pr-4 py-3 rounded-xl border border-brand-200 bg-surface-light text-stone-950 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-brand-700"
-              />
+        <RetroWindow title="Search & Results" className="h-full flex flex-col" contentClassName="flex-1 overflow-hidden p-3">
+          <div className="flex flex-col h-full gap-3">
+            <div className="flex gap-2">
+              <div className="relative flex-1">
+                <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-4 h-4 text-win-dark" />
+                <input
+                  type="text"
+                  placeholder="Search stores…"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && doSearch()}
+                  className="win95-input pl-7"
+                />
+              </div>
+              <RetroButton onClick={doSearch} isLoading={loading} className="whitespace-nowrap">
+                {hasInput ? (
+                  <><Search className="w-4 h-4" /> Search</>
+                ) : (
+                  <><Navigation className="w-4 h-4" /> Nearby</>
+                )}
+              </RetroButton>
             </div>
-            <Button 
-              onClick={doSearch} 
-              isLoading={loading}
-              variant={hasInput ? "primary" : "secondary"}
-              className={hasInput ? "" : "bg-brand-100 text-stone-950 hover:bg-brand-200 border-brand-300"}
-            >
-              {hasInput ? (
-                <><Search className="w-4 h-4 mr-2" /> Search</>
-              ) : (
-                <><Navigation className="w-4 h-4 mr-2" /> Nearby</>
-              )}
-            </Button>
-          </div>
-          <p className="text-xs text-stone-500 mt-2">
-            {hasInput 
-              ? "Press Enter or click Search to find stores matching your query."
-              : "Click Nearby to find stores around your current location, or type to search by name/area."}
-          </p>
-        </div>
 
-        {/* Category filters */}
-        <div className="flex flex-wrap gap-2 mb-8">
-          {CATEGORIES.map((cat) => (
-            <button
-              key={cat}
-              onClick={() => setCategory(cat)}
-              className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${
-                category === cat
-                  ? "bg-stone-950 text-surface-light shadow-soft"
-                  : "bg-surface text-stone-700 border border-brand-200 hover:bg-brand-100"
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
-        </div>
-
-        {loading ? (
-          <PageLoader />
-        ) : (
-          <>
-            <StoreMap
-              stores={stores}
-              userLocation={userLocation ?? undefined}
-              onStoreSelect={(s) => router.push(`/store/${s._id}`)}
-              businesses={businesses}
-            />
-
-            <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {stores.map((store) => (
-                <Card
-                  key={store._id}
-                  isInteractive
-                  className="p-5"
-                  onClick={() => router.push(`/store/${store._id}`)}
+            <div className="flex flex-wrap gap-1">
+              {CATEGORIES.map((cat) => (
+                <button
+                  key={cat}
+                  onClick={() => setCategory(cat)}
+                  className={cn("win95-tab", category === cat && "win95-tab-active")}
                 >
-                  <div className="flex justify-between items-start mb-3 gap-2">
-                    <h3 className="font-black text-lg tracking-[-0.02em] text-stone-950">{store.name}</h3>
-                    <RatingBadge rating={store.rating} />
-                  </div>
-                  <p className="text-sm text-stone-500 mb-3 flex items-start gap-1">
-                    <MapPin className="w-4 h-4 mt-0.5 shrink-0" />
-                    {store.address}
-                  </p>
-                  <div className="flex items-center gap-2 flex-wrap">
-                    {store.category && (
-                      <span className="px-2 py-1 bg-brand-100 rounded-lg text-xs text-stone-700">
-                        {store.category}
-                      </span>
-                    )}
-                    <span className="px-2 py-1 bg-brand-100 rounded-lg text-xs text-stone-700">
-                      {formatPriceRange(store.priceRange)}
-                    </span>
-                  </div>
-                </Card>
+                  {cat}
+                </button>
               ))}
             </div>
 
-            {!stores.length && !trigger && (
-              <p className="text-center text-stone-500 py-12">
-                Click the Nearby button to find stores near you, or type a store name to search.
-              </p>
-            )}
-
-            {!stores.length && trigger && (
-              <p className="text-center text-stone-500 py-12">
-                No stores found. Try a different search or location.
-              </p>
-            )}
-          </>
-        )}
+            <div className="flex-1 overflow-y-auto space-y-2 pr-1">
+              {loading ? (
+                <PageLoader />
+              ) : stores.length ? (
+                stores.map((store) => (
+                  <div
+                    key={store._id}
+                    onClick={() => router.push(`/store/${store._id}`)}
+                    className="bg-white text-black p-3 border border-win-dark cursor-pointer hover:bg-gray-100"
+                  >
+                    <div className="flex justify-between items-start gap-2">
+                      <h3 className="font-bold text-sm">{store.name}</h3>
+                      <RatingBadge rating={store.rating} />
+                    </div>
+                    <p className="text-xs text-gray-600 mb-2 flex items-start gap-1">
+                      <MapPin className="w-3 h-3 mt-0.5 shrink-0" />
+                      {store.address}
+                    </p>
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-1">
+                        {store.category && (
+                          <span className="px-2 py-0.5 bg-win-gray text-xs border border-win-dark">{store.category}</span>
+                        )}
+                        <span className="px-2 py-0.5 bg-win-gray text-xs border border-win-dark">{formatPriceRange(store.priceRange)}</span>
+                      </div>
+                      <div className="flex gap-1">
+                        <button
+                          onClick={(e) => { e.stopPropagation(); toggleLoved(store._id); }}
+                          className={cn("win95-icon-btn", loved.has(store._id) && "text-red-700")}
+                          aria-label="Love"
+                        >
+                          <Heart className="w-3 h-3" fill={loved.has(store._id) ? "currentColor" : "none"} />
+                        </button>
+                        <button
+                          onClick={(e) => { e.stopPropagation(); toggleWantToGo(store._id); }}
+                          className={cn("win95-icon-btn", wantToGo.has(store._id) && "text-blue-700")}
+                          aria-label="Want to go"
+                        >
+                          <Bookmark className="w-3 h-3" fill={wantToGo.has(store._id) ? "currentColor" : "none"} />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))
+              ) : !trigger ? (
+                <p className="text-center text-win-darker text-sm py-8">
+                  Click Nearby to find stores around you, or type a name to search.
+                </p>
+              ) : (
+                <p className="text-center text-win-darker text-sm py-8">
+                  No stores found. Try a different search or location.
+                </p>
+              )}
+            </div>
+          </div>
+        </RetroWindow>
       </div>
     </div>
   );
 }
-
