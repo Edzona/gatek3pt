@@ -14,13 +14,18 @@ import RatingBadge from "@/components/ui/RatingBadge";
 import RetroButton from "@/components/ui/RetroButton";
 import { PageLoader } from "@/components/ui/Spinner";
 import RetroWindow from "@/components/ui/RetroWindow";
+import { useAuthStore } from "@/store/authStore";
+import FriendsPanel from "@/components/friends/FriendsPanel";
 
 const CATEGORIES = ["All", "Vintage", "Streetwear", "Luxury", "Sneakers", "Thrift", "Accessories"];
 
 type SearchMode = "text" | "nearby";
 
-export default function DiscoverPage() {
+export default function DashboardPage() {
   const router = useRouter();
+  const [friendsCollapsed, setFriendsCollapsed] = useState(false);
+  const { isAuthenticated, user } = useAuthStore((s) => ({ isAuthenticated: s.isAuthenticated, user: s.user }));
+  const isBusinessAccount = user?.userType === "business" || (Array.isArray(user?.businesses) && user.businesses.length > 0);
   const [searchTerm, setSearchTerm] = useState("");
   const [mode, setMode] = useState<SearchMode>("text");
   const [category, setCategory] = useState("All");
@@ -150,7 +155,8 @@ export default function DiscoverPage() {
           />
         </RetroWindow>
 
-        <RetroWindow title="Search & Results" className="h-full flex flex-col" contentClassName="flex-1 overflow-hidden p-3">
+        <div className="flex flex-col gap-4 h-full overflow-hidden">
+          <RetroWindow title="Search & Results" className="flex-1 flex flex-col min-h-0" contentClassName="flex-1 overflow-hidden p-3">
           <div className="flex flex-col h-full gap-3">
             <div className="flex gap-2">
               <div className="relative flex-1">
@@ -240,7 +246,18 @@ export default function DiscoverPage() {
               )}
             </div>
           </div>
-        </RetroWindow>
+          </RetroWindow>
+          {isAuthenticated && !isBusinessAccount && (
+            <RetroWindow
+              title="Friends"
+              className="shrink-0"
+              contentClassName="max-h-64 overflow-y-auto p-0"
+              onMinimize={() => setFriendsCollapsed((c) => !c)}
+            >
+              {!friendsCollapsed && <FriendsPanel />}
+            </RetroWindow>
+          )}
+        </div>
       </div>
     </div>
   );

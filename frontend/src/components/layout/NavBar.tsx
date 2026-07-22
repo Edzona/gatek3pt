@@ -8,10 +8,9 @@ import { useAuthStore } from "@/store/authStore";
 import { cn } from "@/lib/utils";
 import Avatar from "@/components/ui/Avatar";
 import {
-  Compass,
   Trophy,
   Rss,
-  Users,
+  User,
   Shield,
   LogOut,
   Menu,
@@ -25,10 +24,10 @@ import { useState } from "react";
 import type { Business } from "@/lib/types";
 
 const individualLinks = [
-  { href: "/discover", label: "Discover", icon: Compass },
+  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/rankings", label: "Rankings", icon: Trophy },
   { href: "/feed", label: "Feed", icon: Rss },
-  { href: "/friends", label: "Friends", icon: Users },
+  { href: "/profile", label: "Profile", icon: User },
 ];
 
 const businessLinks = [
@@ -63,6 +62,8 @@ export default function NavBar() {
     pathname === "/" ||
     pathname.startsWith("/login") ||
     pathname.startsWith("/register") ||
+    pathname.startsWith("/forgot-password") ||
+    pathname.startsWith("/reset-password") ||
     pathname.startsWith("/verify-email") ||
     pathname.startsWith("/verify-business")
   ) {
@@ -94,7 +95,7 @@ export default function NavBar() {
   return (
     <header className="sticky top-0 z-40 win95-taskbar">
       <nav className="max-w-7xl mx-auto px-2 h-14 flex items-center justify-between">
-        <Link href="/discover" className="text-xl font-bold font-retro text-black px-2">
+        <Link href="/dashboard" className="text-xl font-bold font-retro text-black px-2">
           gatek3pt
         </Link>
 
@@ -175,14 +176,6 @@ export default function NavBar() {
               {label}
             </Link>
           ))}
-          <Link
-            href={profileHref}
-            onClick={() => setOpen(false)}
-            className="win95-nav-btn w-full"
-          >
-            <Avatar name={displayName} src={user?.avatarUrl} size="sm" />
-            Profile
-          </Link>
           {isAdmin && (
             <Link
               href="/admin"

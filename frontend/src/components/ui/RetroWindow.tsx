@@ -9,6 +9,7 @@ interface RetroWindowProps {
   contentClassName?: string;
   active?: boolean;
   onClose?: () => void;
+  onMinimize?: () => void;
 }
 
 export default function RetroWindow({
@@ -18,6 +19,7 @@ export default function RetroWindow({
   contentClassName,
   active = true,
   onClose,
+  onMinimize,
 }: RetroWindowProps) {
   return (
     <div className={cn("win95-window overflow-hidden", className)}>
@@ -29,7 +31,12 @@ export default function RetroWindow({
       >
         <span className="win95-title-text">{title}</span>
         <div className="flex gap-1">
-          <button className="win95-title-btn" aria-label="Minimize">
+          <button
+            className="win95-title-btn"
+            aria-label="Minimize"
+            onClick={onMinimize}
+            disabled={!onMinimize}
+          >
             _
           </button>
           <button className="win95-title-btn" aria-label="Maximize">

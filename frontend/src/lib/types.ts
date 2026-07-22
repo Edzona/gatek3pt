@@ -6,6 +6,8 @@ export interface User {
   bio?: string;
   location?: string;
   coverUrl?: string;
+  backgroundColor?: string;
+  backgroundImage?: string;
   friends?: string[];
   role?: "user" | "admin";
   createdAt?: string;

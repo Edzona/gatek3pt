@@ -61,7 +61,7 @@ export default function VerifyEmailPage() {
           <>
             <h1 className="text-2xl font-bold mb-3">You&apos;re all set!</h1>
             <p className="text-gray-600 mb-6">{message}</p>
-            <Button className="w-full" onClick={() => router.push("/discover")}>
+            <Button className="w-full" onClick={() => router.push("/dashboard")}>
               Go to gatek3pt
             </Button>
           </>

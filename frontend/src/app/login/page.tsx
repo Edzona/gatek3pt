@@ -24,7 +24,7 @@ export default function LoginPage() {
       const { data } = await api.post("/auth/login", { email, password });
       setAuth(data.user, data.token, data.isAdmin);
       toast.success("Welcome back!");
-      router.push("/discover");
+      router.push("/dashboard");
     } catch (err: unknown) {
       const isAxios = (err as { response?: { data?: { emailVerificationRequired?: boolean } } })
         ?.response?.data?.emailVerificationRequired;
@@ -89,10 +89,14 @@ export default function LoginPage() {
           </button>
         )}
 
-        <p className="mt-6 text-center text-sm text-stone-600">
-          No account?{" "}
-          <Link href="/register" className="text-stone-950 font-bold hover:underline">
+        <p className='mt-6 text-center text-sm text-stone-600'>
+          No account?{' '}
+          <Link href='/register' className='text-stone-950 font-bold hover:underline'>
             Create one
+          </Link>
+          {' '}—{' '}
+          <Link href='/forgot-password' className='text-stone-950 font-bold hover:underline'>
+            Forgot password?
           </Link>
         </p>
       </div>

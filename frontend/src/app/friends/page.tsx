@@ -9,7 +9,7 @@ import { useRequireAuth } from "@/hooks/useRequireAuth";
 import Avatar from "@/components/ui/Avatar";
 import Button from "@/components/ui/Button";
 import { PageLoader } from "@/components/ui/Spinner";
-import type { FriendRequest, FriendSuggestion, User } from "@/lib/types";
+import type { FriendRequest, User } from "@/lib/types";
 
 interface Relationships {
   friends: string[];
@@ -29,15 +29,9 @@ export default function FriendsPage() {
     ready ? "/friends/relationships" : null,
     fetcher
   );
-  const { data: suggestions, mutate: mutateSug } = useSWR<FriendSuggestion[]>(
-    ready ? "/friends/suggestions" : null,
-    fetcher
-  );
-
   const refresh = () => {
     mutateFriends();
     mutateRel();
-    mutateSug();
   };
 
   if (!ready) return <PageLoader />;
@@ -98,34 +92,6 @@ export default function FriendsPage() {
                   </div>
                 );
               })}
-            </div>
-          </section>
-        )}
-
-        {/* Suggestions */}
-        {!!suggestions?.length && (
-          <section>
-            <h2 className="font-bold text-lg mb-3">Suggested</h2>
-            <div className="space-y-3">
-              {suggestions.map((s) => (
-                <div key={s._id} className="bg-white rounded-2xl shadow-soft p-4 flex items-center gap-3">
-                  <Link href={`/users/${s._id}`}>
-                    <Avatar name={s.name} src={s.avatarUrl} />
-                  </Link>
-                  <div className="flex-1">
-                    <Link href={`/users/${s._id}`} className="font-semibold hover:underline">
-                      {s.name}
-                    </Link>
-                    <p className="text-sm text-gray-500">
-                      {s.mutualCount > 0 && `${s.mutualCount} mutual`}
-                      {s.sharedLocation && (s.mutualCount > 0 ? " · " : "") + "Near you"}
-                    </p>
-                  </div>
-                  <Button size="sm" variant="outline" onClick={() => sendRequest(s._id)}>
-                    <UserPlus className="w-4 h-4 mr-1" /> Add
-                  </Button>
-                </div>
-              ))}
             </div>
           </section>
         )}

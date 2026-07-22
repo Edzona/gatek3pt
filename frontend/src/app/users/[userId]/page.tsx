@@ -5,6 +5,7 @@ import useSWR from "swr";
 import { UserPlus, MapPin } from "lucide-react";
 import toast from "react-hot-toast";
 import api, { fetcher, apiError } from "@/lib/api";
+import { cn } from "@/lib/utils";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { useAuthStore } from "@/store/authStore";
 import Avatar from "@/components/ui/Avatar";
@@ -27,6 +28,12 @@ export default function UserDetailPage() {
 
   if (!ready) return <PageLoader />;
 
+  const bgStyle = user?.backgroundImage
+    ? { backgroundImage: `url(${user.backgroundImage})`, backgroundSize: "cover", backgroundPosition: "center" }
+    : user?.backgroundColor
+    ? { backgroundColor: user.backgroundColor }
+    : {};
+
   const isSelf = me?._id === userId;
 
   const addFriend = async () => {
@@ -39,7 +46,7 @@ export default function UserDetailPage() {
   };
 
   return (
-    <div className="min-h-screen bg-surface-light">
+    <div className={cn("min-h-screen", !user?.backgroundImage && !user?.backgroundColor && "bg-surface-light")} style={bgStyle}>
       <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
         <div className="bg-white rounded-3xl shadow-soft p-6">
           <div className="flex items-center gap-4">

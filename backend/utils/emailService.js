@@ -222,3 +222,51 @@ export const sendWelcomeEmail = async (email, name) => {
     return false;
   }
 };
+
+export const sendPasswordResetEmail = async (email, token, name) => {
+  try {
+    const transporter = createTransporter();
+    const frontendBase = getFrontendBaseUrl();
+    const resetUrl = `${frontendBase}/reset-password?token=${encodeURIComponent(token)}`;
+
+    const mailOptions = {
+      from: process.env.EMAIL_USER,
+      to: email,
+      subject: 'Password Reset - Finds App',
+      html: `
+        <div style="max-width: 600px; margin: 0 auto; font-family: Arial, sans-serif;">
+          <h2 style="color: #333;">Password Reset Request</h2>
+          <p>Hi ${name || 'User'},</p>
+          <p>We received a request to reset your password. Click the button below to set a new password.</p>
+          
+          <div style="text-align: center; margin: 30px 0;">
+            <a href="${resetUrl}" 
+               style="background-color: #007bff; color: white; padding: 12px 30px; 
+                      text-decoration: none; border-radius: 5px; display: inline-block;">
+              Reset Password
+            </a>
+          </div>
+          
+          <p>If the button doesn't work, copy and paste this link into your browser:</p>
+          <p style="word-break: break-all; color: #666;">${resetUrl}</p>
+          
+          <p style="color: #666; font-size: 14px;">
+            This link will expire in 1 hour.
+          </p>
+          
+          <hr style="margin: 30px 0; border: none; border-top: 1px solid #eee;">
+          <p style="color: #999; font-size: 12px;">
+            If you didn't request a password reset, please ignore this email.
+          </p>
+        </div>
+      `,
+    };
+
+    await transporter.sendMail(mailOptions);
+    console.log(`Password reset email sent to ${email}`);
+    return true;
+  } catch (error) {
+    console.error('Error sending password reset email:', error);
+    return false;
+  }
+};

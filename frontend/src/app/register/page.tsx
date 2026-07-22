@@ -52,7 +52,7 @@ export default function RegisterPage() {
       if (data.token && data.user) {
         setAuth(data.user, data.token, data.isAdmin);
         toast.success("Account created!");
-        router.push("/discover");
+        router.push("/dashboard");
         return;
       }
       // Regular users must verify their email first.

@@ -24,11 +24,11 @@ router.get("/me", verifyToken, async (req, res) => {
 // 🧩 Update display name (EXISTING - keep as is)
 router.put("/me", verifyToken, async (req, res) => {
   try {
-    const { name, bio, location } = req.body;
+    const { name, bio, location, backgroundColor, backgroundImage } = req.body;
 
     const user = await User.findByIdAndUpdate(
       req.user.id,
-      { name, bio, location },
+      { name, bio, location, backgroundColor, backgroundImage },
       { new: true }
     ).select("-password");
 
@@ -67,7 +67,7 @@ router.put(
 router.get("/", verifyToken, async (req, res) => {
   try {
     const users = await User.find()
-      .select("_id name email avatarUrl bio location createdAt friends role")
+      .select("_id name email avatarUrl bio location createdAt friends role backgroundColor backgroundImage")
       .sort({ createdAt: -1 });
 
     res.json(users);
@@ -94,7 +94,7 @@ router.get("/me/reviews", verifyToken, async (req, res) => {
 router.get("/:userId", verifyToken, async (req, res) => {
   try {
     const user = await User.findById(req.params.userId).select(
-      "_id name email avatarUrl bio location createdAt friends role"
+      "_id name email avatarUrl bio location createdAt friends role backgroundColor backgroundImage"
     );
 
     if (!user) {
@@ -129,7 +129,7 @@ router.get("/:userId/reviews", verifyToken, async (req, res) => {
 // Update another user's profile or role
 router.put("/:userId", verifyToken, requireAdmin, async (req, res) => {
   try {
-    const { name, bio, location, role, avatarUrl, coverUrl } = req.body;
+    const { name, bio, location, role, avatarUrl, coverUrl, backgroundColor, backgroundImage } = req.body;
     const updates = {};
 
     if (name !== undefined) updates.name = name;
@@ -137,6 +137,8 @@ router.put("/:userId", verifyToken, requireAdmin, async (req, res) => {
     if (location !== undefined) updates.location = location;
     if (avatarUrl !== undefined) updates.avatarUrl = avatarUrl;
     if (coverUrl !== undefined) updates.coverUrl = coverUrl;
+    if (backgroundColor !== undefined) updates.backgroundColor = backgroundColor;
+    if (backgroundImage !== undefined) updates.backgroundImage = backgroundImage;
     if (role !== undefined) {
       if (!["user", "admin"].includes(role)) {
         return res.status(400).json({ message: "Invalid role provided" });

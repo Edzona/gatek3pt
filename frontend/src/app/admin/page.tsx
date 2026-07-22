@@ -24,7 +24,7 @@ export default function AdminPage() {
 
   useEffect(() => {
     if (!isAuthenticated || !isAdmin) {
-      router.replace("/discover");
+      router.replace("/dashboard");
     } else {
       setReady(true);
     }
