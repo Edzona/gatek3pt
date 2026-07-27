@@ -4,9 +4,225 @@ import jwt from "jsonwebtoken";
 import crypto from "crypto";
 import User from "../models/User.js";
 import Business from "../models/Business.js";
+import verifyToken from "../middleware/verifyToken.js";
 import { sendVerificationEmail, sendBusinessVerificationEmail } from "../utils/emailService.js";
 
 const router = express.Router();
+
+const toObjectIdString = (value) => String(value);
+
+const normalizeEmail = (email) => (email || "").trim().toLowerCase();
+
+const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const canManageBusiness = (business, userId) => {
+  const id = toObjectIdString(userId);
+  const isOwner = toObjectIdString(business.owner) === id;
+  const isAdmin = (business.admins || []).some((adminId) => toObjectIdString(adminId) === id);
+  return { isOwner, isAdmin, canManage: isOwner || isAdmin };
+};
+
+const businessPopulate = [
+  { path: "owner", select: "_id name email avatarUrl" },
+  { path: "admins", select: "_id name email avatarUrl" },
+  { path: "store", select: "_id name address" },
+];
+
+router.get("/me", verifyToken, async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id)
+      .select("_id email name userType isEmailVerified businesses")
+      .populate({
+        path: "businesses",
+        populate: businessPopulate,
+      });
+
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    if (user.userType !== "business") {
+      return res.status(403).json({ message: "Not a business account" });
+    }
+
+    res.json({
+      user: {
+        _id: user._id,
+        email: user.email,
+        name: user.name,
+        userType: user.userType,
+        isEmailVerified: user.isEmailVerified,
+        businesses: user.businesses || [],
+      },
+    });
+  } catch (error) {
+    console.error("Business me error:", error);
+    res.status(500).json({ message: "Failed to load business account" });
+  }
+});
+
+router.put("/:businessId/profile", verifyToken, async (req, res) => {
+  try {
+    const { businessId } = req.params;
+    const business = await Business.findById(businessId);
+
+    if (!business) {
+      return res.status(404).json({ message: "Business not found" });
+    }
+
+    const { canManage } = canManageBusiness(business, req.user.id);
+    if (!canManage) {
+      return res.status(403).json({ message: "You do not have permission to update this business" });
+    }
+
+    const updates = {};
+    const editableFields = [
+      "businessName",
+      "businessEmail",
+      "businessPhone",
+      "businessType",
+      "description",
+      "website",
+      "logoUrl",
+      "coverImageUrl",
+      "address",
+      "city",
+      "prefecture",
+      "zipCode",
+      "country",
+      "isActive",
+    ];
+
+    editableFields.forEach((field) => {
+      if (req.body[field] !== undefined) {
+        updates[field] = req.body[field];
+      }
+    });
+
+    // Backward compatibility with older frontend payload key.
+    if (req.body.businessTag !== undefined && req.body.businessType === undefined) {
+      updates.businessType = req.body.businessTag;
+    }
+
+    if (updates.businessEmail && normalizeEmail(updates.businessEmail) !== normalizeEmail(business.businessEmail)) {
+      const emailInUse = await Business.findOne({
+        businessEmail: updates.businessEmail,
+        _id: { $ne: business._id },
+      }).select("_id");
+
+      if (emailInUse) {
+        return res.status(400).json({ message: "Business email already in use" });
+      }
+    }
+
+    Object.assign(business, updates, { updatedAt: new Date() });
+    await business.save();
+
+    const updatedBusiness = await Business.findById(business._id).populate(businessPopulate);
+    res.json({ message: "Business profile updated", business: updatedBusiness });
+  } catch (error) {
+    console.error("Business profile update error:", error);
+    res.status(500).json({ message: "Failed to update business profile" });
+  }
+});
+
+router.post("/:businessId/admins", verifyToken, async (req, res) => {
+  try {
+    const { businessId } = req.params;
+    const email = normalizeEmail(req.body?.email);
+
+    if (!email) {
+      return res.status(400).json({ message: "Admin email is required" });
+    }
+
+    const business = await Business.findById(businessId);
+    if (!business) {
+      return res.status(404).json({ message: "Business not found" });
+    }
+
+    const { isOwner } = canManageBusiness(business, req.user.id);
+    if (!isOwner) {
+      return res.status(403).json({ message: "Only the business owner can manage admins" });
+    }
+
+    const user = await User.findOne({
+      email: new RegExp(`^${escapeRegex(email)}$`, "i"),
+    }).select("_id name email adminBusinesses");
+    if (!user) {
+      return res.status(404).json({ message: "No user found with that email" });
+    }
+
+    if (toObjectIdString(user._id) === toObjectIdString(business.owner)) {
+      return res.status(400).json({ message: "Owner already has full access" });
+    }
+
+    const alreadyAdmin = (business.admins || []).some(
+      (adminId) => toObjectIdString(adminId) === toObjectIdString(user._id)
+    );
+
+    if (alreadyAdmin) {
+      return res.status(400).json({ message: "User is already an admin for this business" });
+    }
+
+    business.admins.push(user._id);
+    business.updatedAt = new Date();
+    await business.save();
+
+    const hasAdminBusiness = (user.adminBusinesses || []).some(
+      (id) => toObjectIdString(id) === toObjectIdString(business._id)
+    );
+    if (!hasAdminBusiness) {
+      user.adminBusinesses.push(business._id);
+      await user.save();
+    }
+
+    const updatedBusiness = await Business.findById(business._id).populate(businessPopulate);
+    res.json({ message: "Admin added", business: updatedBusiness });
+  } catch (error) {
+    console.error("Add business admin error:", error);
+    res.status(500).json({ message: "Failed to add admin" });
+  }
+});
+
+router.delete("/:businessId/admins/:adminUserId", verifyToken, async (req, res) => {
+  try {
+    const { businessId, adminUserId } = req.params;
+    const business = await Business.findById(businessId);
+
+    if (!business) {
+      return res.status(404).json({ message: "Business not found" });
+    }
+
+    const { isOwner } = canManageBusiness(business, req.user.id);
+    if (!isOwner) {
+      return res.status(403).json({ message: "Only the business owner can manage admins" });
+    }
+
+    const exists = (business.admins || []).some(
+      (adminId) => toObjectIdString(adminId) === toObjectIdString(adminUserId)
+    );
+
+    if (!exists) {
+      return res.status(404).json({ message: "Admin not found for this business" });
+    }
+
+    business.admins = (business.admins || []).filter(
+      (adminId) => toObjectIdString(adminId) !== toObjectIdString(adminUserId)
+    );
+    business.updatedAt = new Date();
+    await business.save();
+
+    await User.findByIdAndUpdate(adminUserId, {
+      $pull: { adminBusinesses: business._id },
+    });
+
+    const updatedBusiness = await Business.findById(business._id).populate(businessPopulate);
+    res.json({ message: "Admin removed", business: updatedBusiness });
+  } catch (error) {
+    console.error("Remove business admin error:", error);
+    res.status(500).json({ message: "Failed to remove admin" });
+  }
+});
 
 // POST /api/business/register - Create new business account (owner user + business)
 router.post("/register", async (req, res) => {

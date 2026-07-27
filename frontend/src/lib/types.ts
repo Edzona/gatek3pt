@@ -10,9 +10,9 @@ export interface User {
   backgroundImage?: string;
   friends?: string[];
   role?: "user" | "admin";
-  createdAt?: string;
   userType?: "individual" | "business";
   businesses?: Business[] | string[];
+  createdAt?: string;
 }
 
 export type BusinessRole = "owner" | "admin" | "manager" | "stock_clerk";
@@ -22,14 +22,21 @@ export interface BusinessStaffEntry {
   role: "manager" | "stock_clerk";
 }
 
+export interface BusinessMember {
+  _id: string;
+  name: string;
+  email: string;
+  avatarUrl?: string;
+}
+
 export interface Business {
   _id: string;
   businessName: string;
   businessEmail: string;
   businessPhone?: string;
   businessType: "Vintage" | "Streetwear" | "Luxury" | "Sneakers" | "Thrift" | "Accessories" | "Other";
-  owner: Pick<User, "_id" | "name" | "email"> | string;
-  admins?: string[];
+  owner: BusinessMember | Pick<User, "_id" | "name" | "email"> | string;
+  admins?: Array<string | BusinessMember>;
   staff?: BusinessStaffEntry[];
   /** Present only on responses from /business/my-businesses — the caller's role on this business. */
   myRole?: BusinessRole;
@@ -46,6 +53,7 @@ export interface Business {
   isActive?: boolean;
   store?: Store | string | null;
   createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface Product {
