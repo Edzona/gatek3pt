@@ -29,7 +29,7 @@ const TABS: { id: Tab; label: string; icon: typeof LayoutDashboard }[] = [
 ];
 
 function DashboardContent() {
-  const { ready } = useRequireAuth("/login-business");
+  const { ready } = useRequireAuth("/login?type=business");
   const router = useRouter();
   const searchParams = useSearchParams();
   const tab = (searchParams.get("tab") as Tab) || "overview";

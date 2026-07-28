@@ -29,6 +29,10 @@ interface StoreMapProps {
   claimingStoreId?: string | null;
   /** Businesses linked to stores - used to show "View Business" button */
   businesses?: Business[];
+  /** Controlled selected store for opening the popup from outside (e.g. search results). */
+  selectedStore?: Store | null;
+  /** Called when the selected store changes (marker click or popup close). */
+  onSelectedStoreChange?: (store: Store | null) => void;
 }
 
 export default function StoreMap({
@@ -41,10 +45,26 @@ export default function StoreMap({
   onClaimStore,
   claimingStoreId,
   businesses,
+  selectedStore: controlledSelected,
+  onSelectedStoreChange,
 }: StoreMapProps) {
   const token = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
   const router = useRouter();
-  const [selectedStore, setSelectedStore] = useState<Store | null>(null);
+  const isControlled = controlledSelected !== undefined;
+  const [internalSelected, setInternalSelected] = useState<Store | null>(null);
+  const selectedStore = isControlled ? controlledSelected : internalSelected;
+
+  const setSelectedStore = useCallback(
+    (store: Store | null) => {
+      if (isControlled) {
+        onSelectedStoreChange?.(store);
+      } else {
+        setInternalSelected(store);
+      }
+    },
+    [isControlled, onSelectedStoreChange]
+  );
+
   const [viewState, setViewState] = useState({
     latitude: initialCenter.lat,
     longitude: initialCenter.lng,
@@ -54,11 +74,17 @@ export default function StoreMap({
   const [mapStyle, setMapStyle] = useState("mapbox://styles/mapbox/light-v11");
 
   const region = useMemo(() => {
-    const target = stores[0];
+    const target = stores[0] ?? selectedStore;
     const lat = target?.latitude ?? initialCenter.lat;
     const lng = target?.longitude ?? initialCenter.lng;
     return getRegion(lat, lng);
-  }, [stores, initialCenter]);
+  }, [stores, selectedStore, initialCenter]);
+
+  const actionColorClass = useMemo(() => {
+    if (region === 'japan') return 'bg-red-600 text-white hover:bg-red-700';
+    if (region === 'usa') return 'bg-white text-blue-600 border-2 border-red-600 hover:bg-gray-100';
+    return 'bg-brand-500 text-white hover:bg-brand-600';
+  }, [region]);
 
   // Find the business linked to the selected store
   const linkedBusiness = useMemo(() => {
@@ -80,11 +106,23 @@ export default function StoreMap({
     }
   }, [stores]);
 
+  // Fly to a store selected from outside (e.g. dashboard search results)
+  useEffect(() => {
+    if (controlledSelected?.latitude != null && controlledSelected?.longitude != null) {
+      setViewState((prev) => ({
+        ...prev,
+        latitude: controlledSelected.latitude,
+        longitude: controlledSelected.longitude,
+        zoom: 15,
+      }));
+    }
+  }, [controlledSelected]);
+
   const handleMarkerClick = useCallback(
     (store: Store) => {
       setSelectedStore(store);
     },
-    []
+    [setSelectedStore]
   );
 
   const markers = useMemo(
@@ -116,9 +154,9 @@ export default function StoreMap({
                 className={cn(
                   "relative flex items-center justify-center w-10 h-10 rounded-full shadow-lg cursor-pointer transition-transform hover:scale-110",
                   (() => {
+                    if (isClaimed) return 'bg-gray-300 text-gray-500';
                     if (region === 'japan') return 'bg-red-600 text-white';
                     if (region === 'usa') return 'bg-white text-blue-600 border-2 border-red-600';
-                    if (isClaimed) return 'bg-gray-300 text-gray-500';
                     if (store.rating && store.rating >= 4) return 'bg-brand-500 text-white';
                     return 'bg-white text-gray-700';
                   })()
@@ -220,7 +258,10 @@ export default function StoreMap({
                   <button
                     onClick={() => onClaimStore(selectedStore)}
                     disabled={claimingStoreId === selectedStore._id}
-                    className="mt-3 w-full flex items-center justify-center gap-1 px-3 py-2 rounded-lg bg-brand-500 text-white text-sm font-medium hover:bg-brand-600 disabled:opacity-60 transition-colors"
+                    className={cn(
+                      "mt-3 w-full flex items-center justify-center gap-1 px-3 py-2 rounded-lg text-sm font-medium disabled:opacity-60 transition-colors",
+                      actionColorClass
+                    )}
                   >
                     {claimingStoreId === selectedStore._id ? "Claiming…" : "Claim this store"}
                   </button>
@@ -230,7 +271,10 @@ export default function StoreMap({
                   {onStoreSelect && (
                     <button
                       onClick={() => onStoreSelect(selectedStore)}
-                      className="flex-1 flex items-center justify-center gap-1 px-3 py-2 rounded-lg bg-brand-500 text-white text-sm font-medium hover:bg-brand-600 transition-colors"
+                      className={cn(
+                        "flex-1 flex items-center justify-center gap-1 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
+                        actionColorClass
+                      )}
                     >
                       Review <ArrowRight className="w-4 h-4" />
                     </button>

@@ -92,8 +92,8 @@ router.get("/nearby", async (req, res) => {
       return res.status(400).json({ error: "Missing lat/lng parameters" });
     }
 
-    const r = Math.min(Number(radius) || 500, 5000);
-    const apiUrl = `https://maps.googleapis.com/maps/api/place/nearbysearch/json?location=${lat},${lng}&radius=${r}&type=clothing_store&keyword=fashion+clothing+apparel&key=${process.env.GOOGLE_API_KEY}`;
+    const r = Math.min(Number(radius) || 2000, 5000);
+    const apiUrl = `https://maps.googleapis.com/maps/api/place/nearbysearch/json?location=${lat},${lng}&radius=${r}&type=clothing_store&key=${process.env.GOOGLE_API_KEY}`;
     const { results, status } = await fetchAllPages(apiUrl);
 
     if (status === "ZERO_RESULTS") {
@@ -139,9 +139,12 @@ router.get("/search", async (req, res) => {
     });
 
     if (stores.length === 0) {
-      const locationBias = lat && lng ? `&location=${lat},${lng}&radius=5000` : "";
+      const query = typeof q === "string" ? q.trim() : "";
+      const normalized = query.toLowerCase();
+      const isGeneric = !normalized || normalized === "clothing store";
+      const locationBias = isGeneric && lat && lng ? `&location=${lat},${lng}&radius=5000` : "";
       const searchUrl = `https://maps.googleapis.com/maps/api/place/textsearch/json?query=${encodeURIComponent(
-        q
+        query
       )}&type=clothing_store${locationBias}&key=${process.env.GOOGLE_API_KEY}`;
       const { results, status } = await fetchAllPages(searchUrl);
 

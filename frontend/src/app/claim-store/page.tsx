@@ -62,18 +62,7 @@ export default function ClaimStorePage() {
   const doSearch = () => {
     if (hasInput) {
       setIsSearching(true);
-      if (navigator.geolocation) {
-        navigator.geolocation.getCurrentPosition(
-          (pos) => {
-            setUserLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
-            setTrigger({ type: "text", q: searchTerm, lat: pos.coords.latitude, lng: pos.coords.longitude });
-          },
-          () => setTrigger({ type: "text", q: searchTerm }),
-          { enableHighAccuracy: true, timeout: 5000 }
-        );
-      } else {
-        setTrigger({ type: "text", q: searchTerm });
-      }
+      setTrigger({ type: "text", q: searchTerm });
     } else {
       if (!navigator.geolocation) {
         toast.error("Geolocation not supported in your browser");
@@ -97,7 +86,7 @@ export default function ClaimStorePage() {
   const handleClaim = async (store: Store) => {
     if (!isAuthenticated) {
       toast.error("Please log in to claim a store");
-      router.push("/login-business");
+      router.push("/login?type=business");
       return;
     }
     if (!business) {

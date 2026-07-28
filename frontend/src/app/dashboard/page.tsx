@@ -38,6 +38,7 @@ export default function DashboardPage() {
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [loved, setLoved] = useState<Set<string>>(new Set());
   const [wantToGo, setWantToGo] = useState<Set<string>>(new Set());
+  const [selectedStore, setSelectedStore] = useState<Store | null>(null);
   const cacheStores = useStoreCache((s) => s.cache);
 
   const swrKey = useMemo(() => {
@@ -84,8 +85,6 @@ export default function DashboardPage() {
       setTrigger({
         type: "text",
         q: searchTerm,
-        lat: userLocation?.lat,
-        lng: userLocation?.lng,
       });
     } else {
       setMode("nearby");
@@ -149,6 +148,8 @@ export default function DashboardPage() {
           <StoreMap
             stores={stores}
             userLocation={userLocation ?? undefined}
+            selectedStore={selectedStore}
+            onSelectedStoreChange={setSelectedStore}
             onStoreSelect={(s) => router.push(`/store/${s._id}`)}
             businesses={businesses}
             className="h-full rounded-none"
@@ -198,7 +199,7 @@ export default function DashboardPage() {
                 stores.map((store) => (
                   <div
                     key={store._id}
-                    onClick={() => router.push(`/store/${store._id}`)}
+                    onClick={() => setSelectedStore(store)}
                     className="bg-white text-black p-3 border border-win-dark cursor-pointer hover:bg-gray-100"
                   >
                     <div className="flex justify-between items-start gap-2">

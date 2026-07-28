@@ -64,9 +64,13 @@ export default function FriendsPanel() {
                   const p = person(req.fromUser);
                   return (
                     <div key={req._id} className="bg-white rounded-2xl shadow-soft p-4 flex items-center gap-3">
-                      <Avatar name={p.name} src={p.avatarUrl} />
+                      <Link href={`/users/${p._id}`}>
+                        <Avatar name={p.name} src={p.avatarUrl} />
+                      </Link>
                       <div className="flex-1">
-                        <p className="font-semibold">{p.name}</p>
+                        <Link href={`/users/${p._id}`} className="font-semibold hover:underline">
+                          {p.name}
+                        </Link>
                         {p.location && <p className="text-sm text-gray-500">{p.location}</p>}
                       </div>
                       <button

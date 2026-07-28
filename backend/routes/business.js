@@ -72,7 +72,7 @@ router.get("/my-businesses", verifyToken, async (req, res) => {
 router.get("/claimed-stores", async (req, res) => {
   try {
     const businesses = await Business.find({ store: { $ne: null } }).select("store");
-    res.json(businesses.map((b) => b.store));
+    res.json(businesses.map((b) => (b.store._id ? b.store._id.toString() : b.store.toString())));
   } catch (error) {
     console.error("Fetch claimed stores error:", error);
     res.status(500).json({ error: "Failed to fetch claimed stores" });

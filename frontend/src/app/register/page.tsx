@@ -83,7 +83,7 @@ export default function RegisterPage() {
               </>
             )}
           </p>
-          <Link href={isBusiness ? "/login-business" : "/login"}>
+          <Link href="/login">
             <Button className="w-full">Back to sign in</Button>
           </Link>
         </div>
@@ -215,7 +215,7 @@ export default function RegisterPage() {
 
         <p className="mt-6 text-center text-sm text-stone-600">
           Already have an account?{" "}
-          <Link href={isBusiness ? "/login-business" : "/login"} className="text-stone-950 font-bold hover:underline">
+          <Link href="/login" className="text-stone-950 font-bold hover:underline">
             Sign in
           </Link>
         </p>

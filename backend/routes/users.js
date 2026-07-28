@@ -81,7 +81,9 @@ router.get("/", verifyToken, async (req, res) => {
 router.get("/me/reviews", verifyToken, async (req, res) => {
   try {
     const reviews = await Review.find({ userId: req.user.id })
+      .populate("userId", "_id name avatarUrl location")
       .populate("storeId", "name address priceRange")
+      .populate("comments.user", "name avatarUrl")
       .sort({ createdAt: -1 });
     res.json(reviews);
   } catch (err) {
@@ -112,7 +114,9 @@ router.get("/:userId", verifyToken, async (req, res) => {
 router.get("/:userId/reviews", verifyToken, async (req, res) => {
   try {
     const reviews = await Review.find({ userId: req.params.userId })
+      .populate("userId", "_id name avatarUrl location")
       .populate("storeId", "name address priceRange")
+      .populate("comments.user", "name avatarUrl")
       .sort({ createdAt: -1 });
 
     res.json(reviews);

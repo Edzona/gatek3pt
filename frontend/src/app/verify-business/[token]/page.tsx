@@ -55,7 +55,7 @@ export default function VerifyBusinessPage() {
           <>
             <h1 className="text-2xl font-bold mb-3">Business verified!</h1>
             <p className="text-gray-600 mb-6">{message}</p>
-            <Link href="/login-business">
+            <Link href="/login?type=business">
               <Button className="w-full">Sign in to your business</Button>
             </Link>
           </>
@@ -65,7 +65,7 @@ export default function VerifyBusinessPage() {
           <>
             <h1 className="text-2xl font-bold mb-3">Verification failed</h1>
             <p className="text-gray-600 mb-6">{message}</p>
-            <Link href="/login-business">
+            <Link href="/login?type=business">
               <Button variant="secondary" className="w-full">
                 Back to business sign in
               </Button>

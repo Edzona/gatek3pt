@@ -34,7 +34,7 @@ const getAdminMembers = (admins: Business["admins"]) => {
 };
 
 export default function BusinessOwnerPage() {
-  const { ready } = useRequireAuth("/business/login");
+  const { ready } = useRequireAuth("/login?type=business");
   const authUser = useAuthStore((s) => s.user);
 
   const { data, error, isLoading, mutate } = useSWR<BusinessMeResponse>(ready ? "/business/me" : null, fetcher);
@@ -57,7 +57,7 @@ export default function BusinessOwnerPage() {
           <h1 className="text-2xl font-black tracking-[-0.02em] mb-3">Business account</h1>
           <p className="text-stone-600 mb-6">{apiError(error, "Could not load your business account.")}</p>
           <div className="flex flex-wrap justify-center gap-3">
-            <Link href="/business/login">
+            <Link href="/login?type=business">
               <Button>Back to business login</Button>
             </Link>
             <Link href="/profile">
@@ -75,7 +75,7 @@ export default function BusinessOwnerPage() {
         <div className="max-w-2xl mx-auto bg-white rounded-3xl shadow-soft border border-brand-200/70 p-8 text-center">
           <h1 className="text-2xl font-black tracking-[-0.02em] mb-3">Owner access only</h1>
           <p className="text-stone-600 mb-6">This page is available only for business owner accounts.</p>
-          <Link href="/business/login">
+          <Link href="/login?type=business">
             <Button>Sign in as business</Button>
           </Link>
         </div>

@@ -11,6 +11,7 @@ export interface User {
   friends?: string[];
   role?: "user" | "admin";
   userType?: "individual" | "business";
+  isEmailVerified?: boolean;
   businesses?: Business[] | string[];
   createdAt?: string;
 }
