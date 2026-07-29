@@ -4,6 +4,8 @@ import upload from "../middleware/upload.js";
 import requireAdmin from "../middleware/requireAdmin.js";
 import User from "../models/User.js";
 import Review from "../models/Review.js";
+import UserStoreRanking from "../models/UserStoreRanking.js";
+import Comparison from "../models/Comparison.js";
 
 const router = express.Router();
 
@@ -22,11 +24,11 @@ router.get("/me", verifyToken, async (req, res) => {
 // 🧩 Update display name (EXISTING - keep as is)
 router.put("/me", verifyToken, async (req, res) => {
   try {
-    const { name, bio, location } = req.body;
+    const { name, bio, location, backgroundColor, backgroundImage } = req.body;
 
     const user = await User.findByIdAndUpdate(
       req.user.id,
-      { name, bio, location },
+      { name, bio, location, backgroundColor, backgroundImage },
       { new: true }
     ).select("-password");
 
@@ -65,7 +67,7 @@ router.put(
 router.get("/", verifyToken, async (req, res) => {
   try {
     const users = await User.find()
-      .select("_id name email avatarUrl bio location createdAt friends role")
+      .select("_id name email avatarUrl bio location createdAt friends role backgroundColor backgroundImage")
       .sort({ createdAt: -1 });
 
     res.json(users);
@@ -79,7 +81,9 @@ router.get("/", verifyToken, async (req, res) => {
 router.get("/me/reviews", verifyToken, async (req, res) => {
   try {
     const reviews = await Review.find({ userId: req.user.id })
+      .populate("userId", "_id name avatarUrl location")
       .populate("storeId", "name address priceRange")
+      .populate("comments.user", "name avatarUrl")
       .sort({ createdAt: -1 });
     res.json(reviews);
   } catch (err) {
@@ -92,7 +96,7 @@ router.get("/me/reviews", verifyToken, async (req, res) => {
 router.get("/:userId", verifyToken, async (req, res) => {
   try {
     const user = await User.findById(req.params.userId).select(
-      "_id name email avatarUrl bio location createdAt friends role"
+      "_id name email avatarUrl bio location createdAt friends role backgroundColor backgroundImage"
     );
 
     if (!user) {
@@ -110,7 +114,9 @@ router.get("/:userId", verifyToken, async (req, res) => {
 router.get("/:userId/reviews", verifyToken, async (req, res) => {
   try {
     const reviews = await Review.find({ userId: req.params.userId })
+      .populate("userId", "_id name avatarUrl location")
       .populate("storeId", "name address priceRange")
+      .populate("comments.user", "name avatarUrl")
       .sort({ createdAt: -1 });
 
     res.json(reviews);
@@ -127,7 +133,7 @@ router.get("/:userId/reviews", verifyToken, async (req, res) => {
 // Update another user's profile or role
 router.put("/:userId", verifyToken, requireAdmin, async (req, res) => {
   try {
-    const { name, bio, location, role, avatarUrl, coverUrl } = req.body;
+    const { name, bio, location, role, avatarUrl, coverUrl, backgroundColor, backgroundImage } = req.body;
     const updates = {};
 
     if (name !== undefined) updates.name = name;
@@ -135,6 +141,8 @@ router.put("/:userId", verifyToken, requireAdmin, async (req, res) => {
     if (location !== undefined) updates.location = location;
     if (avatarUrl !== undefined) updates.avatarUrl = avatarUrl;
     if (coverUrl !== undefined) updates.coverUrl = coverUrl;
+    if (backgroundColor !== undefined) updates.backgroundColor = backgroundColor;
+    if (backgroundImage !== undefined) updates.backgroundImage = backgroundImage;
     if (role !== undefined) {
       if (!["user", "admin"].includes(role)) {
         return res.status(400).json({ message: "Invalid role provided" });
@@ -165,7 +173,11 @@ router.delete("/:userId", verifyToken, requireAdmin, async (req, res) => {
       return res.status(404).json({ message: "User not found" });
     }
 
-    await Review.deleteMany({ userId: req.params.userId });
+    await Promise.all([
+      Review.deleteMany({ userId: req.params.userId }),
+      UserStoreRanking.deleteMany({ userId: req.params.userId }),
+      Comparison.deleteMany({ userId: req.params.userId }),
+    ]);
 
     res.json({ message: "User and reviews removed" });
   } catch (err) {

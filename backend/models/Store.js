@@ -24,6 +24,7 @@ const StoreSchema = new mongoose.Schema({
     default: "Unknown",
   },
   tags: [{ type: String }],
+  googleTypes: [{ type: String }],
 });
 
 export default mongoose.model("Store", StoreSchema);

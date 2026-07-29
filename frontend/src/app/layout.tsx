@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
 import "./globals.css";
 import Providers from "@/components/providers/Providers";
 import NavBar from "@/components/layout/NavBar";
@@ -27,11 +28,15 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body className="font-sans">
+      <body className="font-retro">
         <BackendStatus />
         <Providers>
-          <NavBar />
-          {children}
+          <div className="min-h-screen bg-win-cream">
+            <Suspense fallback={null}>
+              <NavBar />
+            </Suspense>
+            {children}
+          </div>
         </Providers>
       </body>
     </html>

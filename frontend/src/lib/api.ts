@@ -35,10 +35,24 @@ export default api;
 export const fetcher = <T = unknown>(url: string) =>
   api.get<T>(url).then((res) => res.data);
 
+// Upload an image file to Cloudinary via a business's upload endpoint.
+// Shared by logo/cover/product/post image pickers in the business dashboard.
+export async function uploadBusinessImage(businessId: string, file: File): Promise<string> {
+  const form = new FormData();
+  form.append("image", file);
+  const { data } = await api.post<{ url: string }>(
+    `/business/${businessId}/upload-image`,
+    form,
+    { headers: { "Content-Type": "multipart/form-data" } }
+  );
+  return data.url;
+}
+
 // Extract a human-friendly message from an axios error
 export function apiError(err: unknown, fallback = "Something went wrong"): string {
   if (axios.isAxiosError(err)) {
-    return (err.response?.data as { message?: string })?.message || err.message || fallback;
+    const data = err.response?.data as { message?: string; error?: string } | undefined;
+    return data?.message || data?.error || err.message || fallback;
   }
   return fallback;
 }
