@@ -192,7 +192,7 @@ export default function BusinessOwnerPage() {
         <section className="bg-white rounded-3xl shadow-soft border border-brand-200/70 p-6 sm:p-8">
           <div className="flex items-center justify-between gap-4 mb-5">
             <h2 className="text-xl font-black tracking-[-0.02em]">Your businesses</h2>
-            <Link href="/business/register">
+            <Link href="/register">
               <Button variant="secondary" size="sm">Add another business</Button>
             </Link>
           </div>
@@ -202,7 +202,7 @@ export default function BusinessOwnerPage() {
               <Store className="w-9 h-9 mx-auto text-stone-400 mb-3" />
               <p className="font-semibold text-stone-900">No business profiles found</p>
               <p className="text-stone-600 mt-1 mb-4">Create your first business profile to get listed.</p>
-              <Link href="/business/register">
+              <Link href="/register">
                 <Button>Register a business</Button>
               </Link>
             </div>

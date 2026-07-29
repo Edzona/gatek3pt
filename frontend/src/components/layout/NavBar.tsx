@@ -19,6 +19,7 @@ import {
   Shirt,
   Megaphone,
   UserCog,
+  BriefcaseBusiness,
 } from "lucide-react";
 import { useState } from "react";
 import type { Business } from "@/lib/types";
@@ -33,6 +34,7 @@ const individualLinks = [
 const businessLinks = [
   { href: "/business/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/business/feed", label: "Feed", icon: Rss },
+  { href: "/business/owner", label: "Owner", icon: BriefcaseBusiness },
 ];
 
 export default function NavBar() {
